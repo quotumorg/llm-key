@@ -1,0 +1,40 @@
+{
+  "name": "llm-key",
+  "version": "0.1.0",
+  "description": "deepseek v4.1 flash 1214 in opencode and hermes, one command",
+  "keywords": [
+    "opencode",
+    "hermes",
+    "hermes-agent",
+    "deepseek",
+    "llm",
+    "openai-compatible",
+    "cli",
+    "quotum"
+  ],
+  "homepage": "https://github.com/quotumorg/llm-key#readme",
+  "bugs": {
+    "url": "https://github.com/quotumorg/llm-key/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quotumorg/llm-key.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "llm-key": "bin/llm-key.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
