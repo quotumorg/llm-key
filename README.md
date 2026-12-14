@@ -6,6 +6,8 @@ npx llm-key
 
 paste your quotum key when asked, or set `QUOTUM_API_KEY` first. no key yet: https://app.quotum.org/free
 
+free key: 300k tokens a day on this model until 21.12 16:00 utc, 100k a day after that. the quota resets every day at 20:00 utc, and a new key gets half of it for the first two days. sign in with discord at https://app.quotum.org/free
+
 it sends one test request first. if the key does not answer, nothing is written.
 
 ## what it writes
