@@ -30,7 +30,7 @@ npx llm-key
 
 paste your quotum key when asked, or set `QUOTUM_API_KEY` first. no key yet: https://app.quotum.org/free
 
-free key: 10M deepseek tokens a day until 01.01 00:00 utc. the quota resets every day at 00:00 utc. sign in with discord at https://app.quotum.org/free
+free key: qwen 5M · deepseek 10M · gemma 300k tokens a day until 01.01 00:00 utc. the quota resets every day at 00:00 utc. sign in with discord at https://app.quotum.org/free
 
 it sends one test request first. if the key does not answer, nothing is written.
 

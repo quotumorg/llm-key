@@ -1,5 +1,9 @@
 # changelog
 
+## 0.4.3
+
+- README: the free key line lists the daily caps per model, qwen 5M, deepseek 10M, gemma 300k.
+
 ## 0.4.2
 
 - swarm asks deepseek v4.1 flash 1214, qwen 4 35b a3b and gemma 4 31b by default; inkling 2 mini moves after them while paused.
