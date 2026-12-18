@@ -1,5 +1,10 @@
 # changelog
 
+## 0.4.2
+
+- swarm asks deepseek v4.1 flash 1214, qwen 4 35b a3b and gemma 4 31b by default; inkling 2 mini moves after them while paused.
+- README: live receipt from the default three, the swarm section names them, the discount line names deepseek.
+
 ## 0.4.1
 
 - pending swarm rows shimmer, landed rows flash, the receipt overlap line shimmers once.

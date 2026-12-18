@@ -18,21 +18,6 @@
       "preview": false
     },
     {
-      "id": "officina-inkling-2-mini-uncensored",
-      "name": "Inkling 2 Mini Uncensored",
-      "aliases": [
-        "officina-inkling-2-mini"
-      ],
-      "box": "inkling-2-mini",
-      "uncensored": true,
-      "served_by": "officina",
-      "fallback": null,
-      "hf": null,
-      "public": true,
-      "we_host": true,
-      "preview": false
-    },
-    {
       "id": "officina-qwen4-35b-a3b",
       "name": "Qwen 4 35B A3B",
       "aliases": [
@@ -45,6 +30,21 @@
       "hf": null,
       "public": true,
       "we_host": false,
+      "preview": false
+    },
+    {
+      "id": "officina-gemma-4-31b-uncensored",
+      "name": "Gemma 4 31B Uncensored",
+      "aliases": [
+        "officina-gemma-4-31b"
+      ],
+      "box": "gemma-4-31b-heretic",
+      "uncensored": true,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": true,
       "preview": false
     },
     {
@@ -63,12 +63,12 @@
       "preview": false
     },
     {
-      "id": "officina-gemma-4-31b-uncensored",
-      "name": "Gemma 4 31B Uncensored",
+      "id": "officina-inkling-2-mini-uncensored",
+      "name": "Inkling 2 Mini Uncensored",
       "aliases": [
-        "officina-gemma-4-31b"
+        "officina-inkling-2-mini"
       ],
-      "box": "gemma-4-31b-heretic",
+      "box": "inkling-2-mini",
       "uncensored": true,
       "served_by": "officina",
       "fallback": null,

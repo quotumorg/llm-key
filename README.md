@@ -14,15 +14,15 @@ npx llm-key swarm "is a hot dog a sandwich?"
 
 ```
 ╭─ swarm receipt ────────────────────────────────╮
-│ 18% overlap                                    │
-│ consensus  Inkling 2 Mini Uncensored           │
-│ dissent    Qwen 4 35B A3B                      │
-│ fastest    Inkling 2 Mini Uncensored · 1566 ms │
-│ swarmed    3/3 answered · 120 tokens out       │
+│ 8% overlap                                     │
+│ consensus  Qwen 4 35B A3B                      │
+│ dissent    DeepSeek V4.1 Flash 1214 Uncensored │
+│ fastest    Gemma 4 31B Uncensored · 24287 ms   │
+│ swarmed    3/3 answered · 475 tokens out       │
 ╰────────────────────────────────────────────────╯
 ```
 
-qwen 4 35b a3b in opencode and hermes · one command · -80% until 21.12
+qwen 4 35b a3b in opencode and hermes · one command · deepseek -80% until 21.12
 
 ```
 npx llm-key
@@ -138,7 +138,7 @@ optional config edits keep `.bak` backups and support `--dry-run`. the default r
 
 ## swarm
 
-`llm-key swarm "question"` asks the first three public catalog models in parallel, with your usual env key or hidden prompt. `--models a,b,c` selects ids and `--max-tokens N` changes the default 512 output tokens per model. each answer shows the model name, elapsed milliseconds and input/output tokens from response usage. missing usage shows `?`. a failed model prints its reason while the others finish. `--json` prints an array with model, name, answer, ms and usage, or error. exit codes: 0 · at least one answer, 1 · no answers, 2 · invalid input or no usable key. nothing is written except the one-time star-hint marker below.
+`llm-key swarm "question"` asks deepseek v4.1 flash 1214, qwen 4 35b a3b and gemma 4 31b in parallel, with your usual env key or hidden prompt. `--models a,b,c` selects ids and `--max-tokens N` changes the default 512 output tokens per model. each answer shows the model name, elapsed milliseconds and input/output tokens from response usage. missing usage shows `?`. a failed model prints its reason while the others finish. `--json` prints an array with model, name, answer, ms and usage, or error. exit codes: 0 · at least one answer, 1 · no answers, 2 · invalid input or no usable key. nothing is written except the one-time star-hint marker below.
 
 on a terminal each model gets a live row while the swarm runs, then a `swarmed · 3/3 answered · fastest <model>` line. rows and colour go to stderr, so piped answers and `--json` stay plain. `NO_COLOR` or `TERM=dumb` turns colour and rows off. after the first successful swarm or login on a terminal it prints one line asking for a github star and writes an empty `~/.config/llm-key/star-hint` so it never asks again; never with `NO_COLOR`, `CI` or a pipe.
 
