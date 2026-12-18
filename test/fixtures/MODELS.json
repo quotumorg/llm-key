@@ -1,0 +1,121 @@
+{
+  "models": [
+    {
+      "id": "officina-deepseek-v4-1-flash-1214-uncensored",
+      "name": "DeepSeek V4.1 Flash 1214 Uncensored",
+      "aliases": [
+        "officina-deepseek-v4-1-flash",
+        "officina-deepseek-v4-1-flash-uncensored",
+        "officina-deepseek-v4-1-flash-1017-uncensored"
+      ],
+      "box": "deepseek-v4-1-flash-1214",
+      "uncensored": true,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": true,
+      "preview": false
+    },
+    {
+      "id": "officina-inkling-2-mini-uncensored",
+      "name": "Inkling 2 Mini Uncensored",
+      "aliases": [
+        "officina-inkling-2-mini"
+      ],
+      "box": "inkling-2-mini",
+      "uncensored": true,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": true,
+      "preview": false
+    },
+    {
+      "id": "officina-qwen4-35b-a3b",
+      "name": "Qwen 4 35B A3B",
+      "aliases": [
+        "officina-qwen4-35b"
+      ],
+      "box": "qwen4-35b-a3b",
+      "uncensored": false,
+      "served_by": "officina",
+      "fallback": "qwen-4-35b-a3b",
+      "hf": null,
+      "public": true,
+      "we_host": false,
+      "preview": false
+    },
+    {
+      "id": "officina-qwen4-35b-a3b-uncensored",
+      "name": "Qwen 4 35B A3B Uncensored",
+      "aliases": [
+        "officina-qwen4-35b-uncensored"
+      ],
+      "box": "officina-qwen4-35b-a3b-uncensored",
+      "uncensored": true,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": true,
+      "preview": false
+    },
+    {
+      "id": "officina-gemma-4-31b-uncensored",
+      "name": "Gemma 4 31B Uncensored",
+      "aliases": [
+        "officina-gemma-4-31b"
+      ],
+      "box": "gemma-4-31b-heretic",
+      "uncensored": true,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": true,
+      "preview": false
+    },
+    {
+      "id": "officina-mensarius-1",
+      "name": "Mensarius 1",
+      "aliases": [],
+      "box": "officina-mensarius-r11",
+      "uncensored": false,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": true,
+      "preview": false
+    },
+    {
+      "id": "officina-placet-1",
+      "name": "Placet 1",
+      "aliases": [],
+      "box": "officina-placet-1",
+      "uncensored": false,
+      "served_by": "officina",
+      "fallback": null,
+      "hf": null,
+      "public": true,
+      "we_host": false,
+      "preview": true
+    },
+    {
+      "id": "quotumorg/Cottus-DeepSeek-V4.1-Flash-1214-Uncensored-GGUF",
+      "name": "Cottus",
+      "aliases": [],
+      "box": null,
+      "uncensored": true,
+      "served_by": "officina",
+      "served": false,
+      "fallback": null,
+      "hf": "quotumorg/Cottus-DeepSeek-V4.1-Flash-1214-Uncensored-GGUF",
+      "public": false,
+      "we_host": false,
+      "preview": false
+    }
+  ]
+}

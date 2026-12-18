@@ -1,0 +1,34 @@
+# changelog
+
+## 0.4.0
+
+- add a terminal banner and live swarm rows with a `swarmed` summary on stderr; off without a tty, with `NO_COLOR` or `TERM=dumb`.
+- add the swarm receipt card: word overlap, consensus, dissent, fastest and tokens out.
+- add a palette that reads on dark, light and 16-colour terminals, checked with leonardo.
+- `login` keeps polling through rate limits, server errors and network drops instead of failing.
+
+## 0.3.0
+
+- add `login` for free keys with browser approval, `--open` and `--no-save`.
+
+## 0.2.0
+
+- add `free` with live sign-in guidance and opt-in browser opening.
+- add `key set` with one test request, selected tools, backups and dry run.
+
+- add `status` with one quota line, an injected daily bell clock and `--no-call`.
+- add `--cap <usd>` for swarm and test, exact quota deltas and catalog officina fallback.
+- add `routine` with hermes cron creation, telegram delivery and dry run.
+
+- add `swarm` with parallel answers, usage, per-model failures and json output.
+- add `preflight` for the three hermes plugin commands, with dry run and missing-binary guidance.
+- add `spend` to read modern and legacy quota headers from one minimal chat request.
+- add `--uncensored` presets and generate the catalog uncensored boolean.
+
+- add `--subagent` for opencode fast and hermes delegation, with backups and dry run.
+- generate public model ids and display names from `MODELS.json` for both providers.
+- print a subagent tip after a normal write.
+- add `test` with repeated `--model` selection, one chat call per model and stable failure codes.
+- add opt-in `--aider` and `--continue` config edits with backups and dry run.
+- add `--cline` paste guidance without writing cline storage.
+- add `telegram` setup steps and offline `--write <profile>` with private env files and printed systemd units.

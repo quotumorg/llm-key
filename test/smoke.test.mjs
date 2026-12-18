@@ -89,5 +89,5 @@ test('--help and --version', async () => {
   assert.equal(h.code, 0);
   assert.match(h.stdout, /--dry-run/);
   const v = await cli(['--version'], { home: tmpHome() });
-  assert.equal(v.stdout.trim(), '0.1.0');
+  assert.equal(v.stdout.trim(), '0.4.0');
 });

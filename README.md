@@ -1,3 +1,25 @@
+# llm-key
+
+[![npm](https://img.shields.io/npm/v/llm-key)](https://www.npmjs.com/package/llm-key) [![node](https://img.shields.io/node/v/llm-key)](https://nodejs.org) [![license](https://img.shields.io/npm/l/llm-key)](LICENSE)
+
+one key for open models in your coding tools · swarm one question across three of them and get a receipt.
+
+```
+npx llm-key swarm "is a hot dog a sandwich?"
+```
+
+![llm-key swarm: three models answer live, then the swarm receipt](docs/demo.gif)
+
+```
+╭─ swarm receipt ────────────────────────────────╮
+│ 18% overlap                                    │
+│ consensus  Inkling 2 Mini Uncensored           │
+│ dissent    Qwen 4 35B A3B                      │
+│ fastest    Inkling 2 Mini Uncensored · 1566 ms │
+│ swarmed    3/3 answered · 120 tokens out       │
+╰────────────────────────────────────────────────╯
+```
+
 deepseek v4.1 flash 1214 in opencode and hermes · one command · -80% until 21.12
 
 ```
@@ -10,6 +32,20 @@ free key: 300k tokens a day on this model until 21.12 16:00 utc, 100k a day afte
 
 it sends one test request first. if the key does not answer, nothing is written.
 
+## free
+
+`llm-key free` prints https://app.quotum.org/free and the steps to sign in with discord and copy a free `qf_` key. add `--open` to open the page in your browser on macos or linux. no key or test request is needed.
+
+## login
+
+`llm-key login` prints a code and a link. approve the code in your browser to save a free key for opencode and hermes. add `--open` to open the link or `--no-save` to skip writing files. the key is never printed.
+
+## key set
+
+`llm-key key set` takes `QUOTUM_API_KEY` or a hidden pasted key, checks its shape and sends the same single test request as the plain run. a failed request writes nothing. the key is never printed.
+
+the default tools are opencode and hermes. select only the tools you want with `--opencode`, `--hermes`, `--aider` and `--continue`, or use `--all` for all four. existing writers and their key handling apply: aider prints shell guidance, and continue references its secret. existing files get `.bak` backups. add `--dry-run` to preview without writing.
+
 ## what it writes
 
 two files per harness, each backed up to `<file>.bak` before the edit:
@@ -18,6 +54,34 @@ two files per harness, each backed up to `<file>.bak` before the edit:
 - hermes · `~/.hermes/config.yaml` (adds a quotum entry under `providers:`) · `~/.hermes/.env` (`QUOTUM_API_KEY=...`, mode 0600)
 
 your default model stays as it is. `llm-key --default` switches it to quotum. `llm-key --dry-run` shows the diff and writes nothing.
+
+## --subagent
+
+`llm-key --subagent` also sets routine delegated work to deepseek v4.1 flash 1214.
+
+opencode · adds `agent.fast` in `opencode.json`, keeps your other agents:
+
+```json
+{
+  "agent": {
+    "fast": {
+      "mode": "subagent",
+      "model": "quotum/officina-deepseek-v4-1-flash-1214-uncensored",
+      "description": "routine delegated work: search, edits, tests, summaries"
+    }
+  }
+}
+```
+
+hermes · sets `delegation.provider` and `delegation.model` in `~/.hermes/config.yaml`, keeps other keys:
+
+```yaml
+delegation:
+  provider: quotum
+  model: officina-deepseek-v4-1-flash-1214-uncensored
+```
+
+each existing config gets a `.bak` before the edit. restore it to undo. `llm-key --subagent --dry-run` shows both diffs and writes nothing. without `--subagent`, agents and delegation stay as they are.
 
 ## undo
 
@@ -33,3 +97,79 @@ mv ~/.hermes/.env.bak ~/.hermes/.env
 a file with no `.bak` was created by llm-key, delete it to undo.
 
 by [quotum](https://quotum.org)
+
+## test
+
+`llm-key test` sends one chat request per public model and prints one result per model. `llm-key test --model <id> --model <id>` selects models. each request asks "say ok" with at most 16 output tokens. the key comes from `QUOTUM_API_KEY` or the hidden prompt. nothing is written. exit codes: 0 · all ok, 1 · any request failed, 2 · no usable key.
+
+## --aider
+
+`llm-key --aider` also adds absent base url and model settings to `~/.aider.conf.yml`. existing settings stay in place, with changes printed for you to make. set the key in your shell before running aider:
+
+```sh
+export OPENAI_API_KEY="$QUOTUM_API_KEY"
+```
+
+no aider key file is written. unsupported yaml gets paste instructions.
+
+## --continue
+
+`llm-key --continue` also appends a quotum model to `~/.continue/config.yaml` unless that base url is already present. set `QUOTUM_API_KEY` in continue's secrets first. the config references `${{ secrets.QUOTUM_API_KEY }}`. unsupported yaml gets paste instructions.
+
+## --cline
+
+`llm-key --cline` prints the provider, base url, model id and env key guidance to paste into cline. used alone, it writes nothing and sends no request. cline stores settings in vscode storage. claude code needs an anthropic api, so there is no claude code flag.
+
+## telegram
+
+`llm-key telegram` prints the steps for your own hermes agent bot: create a bot with botfather, set your allowed user id and put the bot token and quotum key in the profile env.
+
+`llm-key telegram --write <profile>` creates `~/.hermes/profiles/<profile>/config.yaml` and `.env` from `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USERS` and `QUOTUM_API_KEY`. all three are required. the env file has mode 0600 and values are never printed. an existing profile is refused. add `--dry-run` to preview without writing. this command works offline and prints a systemd unit for you to install yourself.
+
+run the profile with:
+
+```sh
+HERMES_HOME="$HOME/.hermes/profiles/<profile>" hermes gateway run
+```
+
+optional config edits keep `.bak` backups and support `--dry-run`. the default run still configures only opencode and hermes.
+
+## swarm
+
+`llm-key swarm "question"` asks the first three public catalog models in parallel, with your usual env key or hidden prompt. `--models a,b,c` selects ids and `--max-tokens N` changes the default 512 output tokens per model. each answer shows the model name, elapsed milliseconds and input/output tokens from response usage. missing usage shows `?`. a failed model prints its reason while the others finish. `--json` prints an array with model, name, answer, ms and usage, or error. exit codes: 0 · at least one answer, 1 · no answers, 2 · invalid input or no usable key. nothing is written.
+
+on a terminal each model gets a live row while the swarm runs, then a `swarmed · 3/3 answered · fastest <model>` line. rows and colour go to stderr, so piped answers and `--json` stay plain. `NO_COLOR` or `TERM=dumb` turns colour and rows off.
+
+## preflight
+
+`llm-key preflight` runs `hermes plugins install quotumorg/rh-preflight --no-enable`, then `hermes plugins enable rh-preflight`, then `hermes plugins list`. it stops if a command fails. `--dry-run` prints only those commands. if hermes is missing from your path, it prints the commands and exits 2. plugin files and settings are managed by hermes.
+
+## spend
+
+`llm-key spend` makes one chat request with at most one output token and prints quota headers. it reads `x-quotum-quota` model, limit, left and reset fields, falling back to the legacy usd limit, remaining and reset headers. this request can use quota. if the gateway sends no quota, it prints `quota · not reported by the gateway`. nothing is written.
+
+## --uncensored
+
+`--uncensored` selects public catalog ids ending in `-uncensored` for config writes, `telegram --write`, `swarm` and `test`. swarm uses the first three matching models by default, and test checks all matches. explicit model selections must belong to the preset. new provider lists contain only matching ids; existing config entries and defaults stay in place unless their usual flags change them. config edits keep `.bak` backups and support `--dry-run`.
+
+## status
+
+`llm-key status` prints one line for a shell prompt, tmux or a statusline:
+
+```text
+quotum · $1.20 left · 84k free tokens · bell in 3h
+```
+
+it makes one request with at most one output token. money comes from the legacy remaining usd header, and free tokens from `x-quotum-quota`, as in spend. missing or invalid headers show `quota n/a` in that slot. the bell is the next daily reset at 20:00 utc, calculated from your local clock, in hours or minutes under one hour. request failures still exit 0. no usable key exits 2. `llm-key status --no-call` prints only the bell, without a key or request. nothing is written.
+
+## --cap
+
+`llm-key swarm "question" --cap 1.20` and `llm-key test --cap 1.20` switch subsequent calls to free officina models when the reported remaining usd balance drops below the given threshold. amounts are nonnegative decimal usd with at most nine fractional digits. the first response establishes the balance, and each later response updates it using the quota header delta. the first call can use paid quota.
+
+capped swarm sends calls in order so each response can change the next model. uncapped swarm stays parallel. fallback models come from the catalog's officina marker and respect `--uncensored`. it prints `cap reached · switched to <name>` once. missing or invalid money headers skip cap checking for the rest of the run with one warning. `--json` keeps the result array on stdout and sends cap notices to stderr. this is a client check between calls; it cannot limit the cost of an active call. nothing is written.
+
+## routine
+
+`llm-key routine "every day at 09:00" "summarize my inbox"` runs `hermes cron create` with those two arguments. add `--telegram` to pass `--deliver telegram`. hermes manages the routine and its delivery settings. no quotum key is needed for this command.
+
+`--dry-run` prints the quoted command and runs nothing. if hermes is missing from your path, it prints the command and exits 2. a failed hermes command exits 1. no config files are edited by llm-key.

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { KEY, tmpHome, okServer, cli, listFiles } from './helpers.mjs';
 import { MODEL } from '../lib/main.mjs';
+import { MODELS } from '../lib/models.mjs';
 
 let s;
 before(async () => { s = await okServer(); });
@@ -16,7 +17,7 @@ function seed(home, files) {
   return dir;
 }
 const read = (dir, n) => fs.readFileSync(path.join(dir, n), 'utf8');
-const block = (base) => `  quotum:\n    api: ${base}\n    key_env: QUOTUM_API_KEY\n    transport: chat_completions\n    default_model: ${MODEL}\n`;
+const block = (base) => `  quotum:\n    api: ${base}\n    key_env: QUOTUM_API_KEY\n    transport: chat_completions\n    default_model: ${MODEL}\n    models:\n` + MODELS.map(({ id, name }) => `      - id: ${JSON.stringify(id)}\n        name: ${JSON.stringify(name)}\n`).join('');
 
 test('insert into existing providers, model block appended when absent', async () => {
   const home = tmpHome();
