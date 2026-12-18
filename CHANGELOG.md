@@ -1,5 +1,13 @@
 # changelog
 
+## 0.4.1
+
+- pending swarm rows shimmer, landed rows flash, the receipt overlap line shimmers once.
+- swarm waits up to 180 s per model.
+- one github star line after the first tty swarm or login per machine; never with `NO_COLOR`, `CI` or pipes.
+- add README.zh-CN.md.
+- the default model is now qwen 4 35b a3b (`officina-qwen4-35b-a3b`) for `--default` and `--subagent`; `--uncensored` keeps deepseek v4.1 flash 1214.
+
 ## 0.4.0
 
 - add a terminal banner and live swarm rows with a `swarmed` summary on stderr; off without a tty, with `NO_COLOR` or `TERM=dumb`.

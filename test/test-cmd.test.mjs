@@ -39,7 +39,7 @@ for (const status of [401, 500]) test(`test command reports ${status} and contin
     const r = await cli(['test', '--model', MODEL, '--model', 'custom'], { home: tmpHome(), base: s.base });
     assert.equal(r.code, 1);
     assert.deepEqual(seen, [MODEL, 'custom']);
-    assert.ok(r.stdout.includes(`fail · ${MODELS[0].name} · ${status}\n`));
+    assert.ok(r.stdout.includes(`fail · ${MODELS.find((m) => m.id === MODEL).name} · ${status}\n`));
     assert.match(r.stdout, /ok · custom · \d+ ms/);
     assert.ok(!r.stdout.includes(KEY));
   } finally { await s.close(); }

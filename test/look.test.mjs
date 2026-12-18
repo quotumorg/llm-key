@@ -5,7 +5,7 @@ import { look, liveRows, receipt, receiptCard } from '../lib/look.mjs';
 import { KEY, tmpHome } from './helpers.mjs';
 
 const tty = () => { const s = { isTTY: true, text: '', write: (x) => (s.text += x) }; return s; };
-const timers = { setInterval: () => 1, clearInterval: () => {} };
+const timers = { setInterval: () => 1, clearInterval: () => {}, setTimeout: (f) => f() };
 
 test('look picks a palette set and is off without a tty or with TERM=dumb', () => {
   assert.equal(look({ write() {} }, {}).on, false);
@@ -74,5 +74,40 @@ test('swarm --json on a tty prints no live rows', async () => {
     await run(['swarm', 'q', '--json'], { env: { HOME: tmpHome(), PATH: '', QUOTUM_API_KEY: KEY, LLM_KEY_BASE: 'http://127.0.0.1:9/v1' }, stdout: { write: (x) => (stdout += x) }, stderr, timers });
     assert.doesNotMatch(stderr.text, /swarming|swarmed|receipt/);
     assert.equal(JSON.parse(stdout).length, 3);
+  } finally { globalThis.fetch = previous; }
+});
+
+test('pending rows shimmer through the ramp and the receipt overlap flourishes, then settles', async () => {
+  const s = { isTTY: true, text: '', write(x) { this.text += x; } };
+  const l = look(s, { TERM: 'xterm-256color' });
+  const rows = liveRows(s, l, ['alpha model'], timers);
+  assert.match(s.text, /\x1b\[1;38;5;\d+m/);
+  rows.done(0, true, '10 ms · 1 tokens');
+  s.text = '';
+  rows.stop();
+  assert.doesNotMatch(s.text, /\x1b\[1;38;5;/);
+  const r = { answered: 2, total: 2, overlap: 40, tokens: 2, fastest: { name: 'a', ms: 1 }, consensus: { name: 'a' } };
+  const card = receiptCard(l, r);
+  s.text = '';
+  await rows.flourish(card, r);
+  assert.match(s.text, /\x1b\[6A/);
+  assert.ok(s.text.endsWith(`${card.split('\n')[1]}\x1b[6B\r`));
+  assert.equal(look({ write() {} }, {}).shine('plain'), 'plain');
+});
+
+test('the star line prints once per machine after a tty swarm, never with NO_COLOR or CI', async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ choices: [{ message: { content: 'hi' } }], usage: { prompt_tokens: 1, completion_tokens: 2 } });
+  try {
+    const go = async (env) => {
+      const stderr = tty();
+      await run(['swarm', 'q'], { env: { PATH: '', QUOTUM_API_KEY: KEY, LLM_KEY_BASE: 'http://127.0.0.1:9/v1', ...env }, stdout: { write() {} }, stderr, timers });
+      return stderr.text;
+    };
+    const home = tmpHome();
+    assert.match(await go({ HOME: home }), /star github\.com\/quotumorg\/llm-key/);
+    assert.doesNotMatch(await go({ HOME: home }), /star github/);
+    assert.doesNotMatch(await go({ HOME: tmpHome(), NO_COLOR: '1' }), /star github/);
+    assert.doesNotMatch(await go({ HOME: tmpHome(), CI: 'true' }), /star github/);
   } finally { globalThis.fetch = previous; }
 });

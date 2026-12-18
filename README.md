@@ -2,7 +2,9 @@
 
 [![npm](https://img.shields.io/npm/v/llm-key)](https://www.npmjs.com/package/llm-key) [![node](https://img.shields.io/node/v/llm-key)](https://nodejs.org) [![license](https://img.shields.io/npm/l/llm-key)](LICENSE)
 
-one key for open models in your coding tools · swarm one question across three of them and get a receipt.
+swarm three open models from your terminal and get a receipt.
+
+[中文](README.zh-CN.md)
 
 ```
 npx llm-key swarm "is a hot dog a sandwich?"
@@ -20,7 +22,7 @@ npx llm-key swarm "is a hot dog a sandwich?"
 ╰────────────────────────────────────────────────╯
 ```
 
-deepseek v4.1 flash 1214 in opencode and hermes · one command · -80% until 21.12
+qwen 4 35b a3b in opencode and hermes · one command · -80% until 21.12
 
 ```
 npx llm-key
@@ -28,7 +30,7 @@ npx llm-key
 
 paste your quotum key when asked, or set `QUOTUM_API_KEY` first. no key yet: https://app.quotum.org/free
 
-free key: 300k tokens a day on this model until 21.12 16:00 utc, 100k a day after that. the quota resets every day at 20:00 utc, and a new key gets half of it for the first two days. sign in with discord at https://app.quotum.org/free
+free key: 10M deepseek tokens a day until 01.01 00:00 utc. the quota resets every day at 00:00 utc. sign in with discord at https://app.quotum.org/free
 
 it sends one test request first. if the key does not answer, nothing is written.
 
@@ -57,7 +59,7 @@ your default model stays as it is. `llm-key --default` switches it to quotum. `l
 
 ## --subagent
 
-`llm-key --subagent` also sets routine delegated work to deepseek v4.1 flash 1214.
+`llm-key --subagent` also sets routine delegated work to qwen 4 35b a3b.
 
 opencode · adds `agent.fast` in `opencode.json`, keeps your other agents:
 
@@ -66,7 +68,7 @@ opencode · adds `agent.fast` in `opencode.json`, keeps your other agents:
   "agent": {
     "fast": {
       "mode": "subagent",
-      "model": "quotum/officina-deepseek-v4-1-flash-1214-uncensored",
+      "model": "quotum/officina-qwen4-35b-a3b",
       "description": "routine delegated work: search, edits, tests, summaries"
     }
   }
@@ -78,7 +80,7 @@ hermes · sets `delegation.provider` and `delegation.model` in `~/.hermes/config
 ```yaml
 delegation:
   provider: quotum
-  model: officina-deepseek-v4-1-flash-1214-uncensored
+  model: officina-qwen4-35b-a3b
 ```
 
 each existing config gets a `.bak` before the edit. restore it to undo. `llm-key --subagent --dry-run` shows both diffs and writes nothing. without `--subagent`, agents and delegation stay as they are.
@@ -136,9 +138,9 @@ optional config edits keep `.bak` backups and support `--dry-run`. the default r
 
 ## swarm
 
-`llm-key swarm "question"` asks the first three public catalog models in parallel, with your usual env key or hidden prompt. `--models a,b,c` selects ids and `--max-tokens N` changes the default 512 output tokens per model. each answer shows the model name, elapsed milliseconds and input/output tokens from response usage. missing usage shows `?`. a failed model prints its reason while the others finish. `--json` prints an array with model, name, answer, ms and usage, or error. exit codes: 0 · at least one answer, 1 · no answers, 2 · invalid input or no usable key. nothing is written.
+`llm-key swarm "question"` asks the first three public catalog models in parallel, with your usual env key or hidden prompt. `--models a,b,c` selects ids and `--max-tokens N` changes the default 512 output tokens per model. each answer shows the model name, elapsed milliseconds and input/output tokens from response usage. missing usage shows `?`. a failed model prints its reason while the others finish. `--json` prints an array with model, name, answer, ms and usage, or error. exit codes: 0 · at least one answer, 1 · no answers, 2 · invalid input or no usable key. nothing is written except the one-time star-hint marker below.
 
-on a terminal each model gets a live row while the swarm runs, then a `swarmed · 3/3 answered · fastest <model>` line. rows and colour go to stderr, so piped answers and `--json` stay plain. `NO_COLOR` or `TERM=dumb` turns colour and rows off.
+on a terminal each model gets a live row while the swarm runs, then a `swarmed · 3/3 answered · fastest <model>` line. rows and colour go to stderr, so piped answers and `--json` stay plain. `NO_COLOR` or `TERM=dumb` turns colour and rows off. after the first successful swarm or login on a terminal it prints one line asking for a github star and writes an empty `~/.config/llm-key/star-hint` so it never asks again; never with `NO_COLOR`, `CI` or a pipe.
 
 ## preflight
 
