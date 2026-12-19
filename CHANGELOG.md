@@ -1,5 +1,9 @@
 # changelog
 
+## 0.4.4
+
+- requests send user-agent llm-key/<version>, so the gateway can count llm-key traffic on its own.
+
 ## 0.4.3
 
 - README: the free key line lists the daily caps per model, qwen 5M, deepseek 10M, gemma 300k.

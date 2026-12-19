@@ -7,7 +7,7 @@ async function mocked(fn, handler) {
   const previous = globalThis.fetch;
   const seen = [];
   globalThis.fetch = async (url, options) => {
-    const request = { url, ...JSON.parse(options.body), auth: options.headers.authorization };
+    const request = { url, ...JSON.parse(options.body), auth: options.headers.authorization, ua: options.headers['user-agent'] };
     seen.push(request);
     return handler ? handler(request, options, seen) : Response.json({ choices: [{ message: { content: `answer ${KEY}` } }], usage: { prompt_tokens: 7, completion_tokens: 3 } });
   };
@@ -28,6 +28,7 @@ test('swarm defaults to three parallel requests with usage, auth, redaction and 
     for (const request of seen) {
       assert.equal(request.url, opts.base + '/chat/completions');
       assert.equal(request.auth, `Bearer ${KEY}`);
+      assert.match(request.ua, /^llm-key\/\d+\.\d+\.\d+$/);
       assert.equal(request.max_tokens, 512);
       assert.deepEqual(request.messages, [{ role: 'user', content: 'question' }]);
     }
