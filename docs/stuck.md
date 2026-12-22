@@ -56,7 +56,7 @@ it starts claude code on deepseek v4.1 flash 1214 for this session only. your ow
 npx llm-key codex
 ```
 
-it starts codex on the same model for this session only. your `~/.codex/config.toml` is not edited.
+it starts codex on the same model for this session only. your own codex config is not edited.
 
 ## cursor
 

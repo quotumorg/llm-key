@@ -87,7 +87,7 @@ for (const command of ['claude', 'codex']) {
   test(`${command} missing binary exits 2 without smoke or spawn`, async () => {
     const r = await invoke([command], { binaries: [] });
     assert.equal(r.code, 2);
-    assert.match(r.stderr, command === 'claude' ? /claude code not found · install: npm i -g @anthropic-ai\/claude-code/ : /codex not found · install: npm i -g @openai\/codex/);
+    assert.match(r.stderr, command === 'claude' ? /claude code not found · install: npm i -g @anthropic-ai\/claude-code/ : /codex not found · install: npm i -g @openai\/codex\b/);
     assert.equal(r.calls.length + r.spawns.length, 0);
   });
   test(`${command} smoke failure exits 1 before adapter or spawn`, async () => {
@@ -165,13 +165,13 @@ test('doctor clean home gives all ok and one smoke request', async () => {
   assert.equal(r.code, 0);
   assert.ok(r.stdout.trim().split('\n').every(line => line.startsWith('ok · ')));
   assert.match(r.stdout, /ok · run: npx llm-key claude/);
-  assert.match(r.stdout, /ok · run: npx llm-key codex/);
+  assert.match(r.stdout, /ok · run: npx llm-key codex\b/);
   assert.equal(r.calls.length, 1);
 });
 
 test('doctor diagnoses config and env urls, conflicting anthropic key and missing clients', async () => {
   const home = tmpHome();
-  for (const [file, content] of [['.config/opencode/opencode.json', '{"provider":{"quotum":{"options":{"baseURL":"https://api.quotum.org"}}}}'], ['.hermes/config.yaml', 'providers:\n  quotum:\n    api: https://api.quotum.org/v1/v1\n'], ['.codex/config.toml', 'base_url="https://api.quotum.org/v1/responses"'], ['.claude/settings.json', '{"env":{"ANTHROPIC_BASE_URL":"https://api.quotum.org/v1/v1"}}']]) write(home, file, content);
+  for (const [file, content] of [['.config/opencode/opencode.json', '{"provider":{"quotum":{"options":{"baseURL":"https://api.quotum.org"}}}}'], ['.hermes/config.yaml', 'providers:\n  quotum:\n    api: https://api.quotum.org/v1/v1\n'], [path.join('.codex', 'config.toml'), 'base_url="https://api.quotum.org/v1/responses"'], ['.claude/settings.json', '{"env":{"ANTHROPIC_BASE_URL":"https://api.quotum.org/v1/v1"}}']]) write(home, file, content);
   const r = await invoke(['doctor'], { home, binaries: [], env: { OPENAI_BASE_URL: 'https://api.quotum.org/', OPENAI_API_BASE: 'https://api.quotum.org/v1/chat/completions', ANTHROPIC_API_KEY: 'fake' } });
   assert.equal(r.code, 1);
   assert.equal(r.stdout.split('fix · use https://api.quotum.org/v1').length - 1, 6);
