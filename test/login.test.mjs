@@ -46,6 +46,7 @@ test('login polls until approved and saves both default configs', async () => {
   assert.deepEqual(r.sleeps, [5000, 5000, 5000]);
   assert.ok(r.stdout.includes(device.user_code));
   assert.ok(r.stdout.includes(device.verification_uri));
+  assert.ok(r.stdout.includes('open the link, sign in and approve this code · this terminal waits and saves the key · the code works for 10 min'));
   assert.ok(r.stdout.includes(`logged in · key expires ${new Date(success[1].expires).toLocaleString()} · 2 models`));
   const read = file => fs.readFileSync(path.join(r.home, file), 'utf8');
   assert.equal(JSON.parse(read('.local/share/opencode/auth.json')).quotum.key, KEY);
@@ -85,6 +86,10 @@ for (const [name, replies, message] of [
   ['unexpected status', [[200, device], [403, pending[1]]], /login-failed/],
   ['invalid key type', [[200, device], [200, { ...success[1], key: [KEY] }]], /login-failed/],
   ['invalid success', [[200, device], [200, { error: KEY }]], /login-failed/],
+  ['discord membership missing', [[200, device], [403, { error: { code: 'free-join-discord' } }]],
+    /free-join-discord · join the quotum discord at https:\/\/quotum\.org\/discord, then run llm-key login again/],
+  ['discord check unavailable', [[200, device], [503, { error: { code: 'free-guild-unavailable' } }]],
+    /free-guild-unavailable · could not check discord membership right now · try again in a minute/],
 ]) {
   test('login stops on ' + name, async () => {
     const r = await invoke(replies);

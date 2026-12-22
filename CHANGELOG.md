@@ -1,5 +1,17 @@
 # changelog
 
+## 0.5.0
+
+- add claude code and codex session launchers with local anthropic messages and openai responses adapters, temporary tokens and one-token preflight checks.
+- add cursor setup guidance, foreground serve and doctor checks for keys, urls, quota and installed clients.
+- reuse saved quotum keys for client commands and suggest installed clients after the plain run.
+- translate text, images, function and custom tools, streaming events and usage without new dependencies.
+- free keys send one call at a time through the adapter, so parallel tool calls wait instead of failing with free-busy.
+- doctor names busy free models, a key with a call running and the time the daily free tokens renew.
+- claude code gets a 128k window and codex compacts at 120k, so long sessions fit the model.
+- login says what to do in the browser and how long the code works.
+- images become a text note and a call carries at most 64 tools, own tools first, since the gateway refuses image parts for these models and more tools.
+
 ## 0.4.4
 
 - requests send user-agent llm-key/<version>, so the gateway can count llm-key traffic on its own.

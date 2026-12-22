@@ -16,11 +16,16 @@ async function mocked(fn, handler) {
 
 const options = () => ({ home: tmpHome(), base: 'http://127.0.0.1:9/v1' });
 
-test('help documents commands and flags, rejects Claude Code and malformed arguments', async () => {
+test('help documents client commands and flags, rejects obsolete flags and malformed arguments', async () => {
   const home = tmpHome();
   const h = await cli(['--help'], { home });
   for (const text of ['test', '--model', '--aider', '--continue', '--cline', 'telegram', '--write']) assert.ok(h.stdout.includes(text));
-  assert.ok(!h.stdout.includes('codex'));
+  for (const command of ['claude', 'codex', 'cursor', 'doctor', 'serve']) {
+    assert.ok(h.stdout.includes(`llm-key ${command}`));
+    const help = await cli([command, '--help'], { home });
+    assert.equal(help.code, 0);
+    assert.ok(help.stdout.includes(`llm-key ${command}`));
+  }
   for (const args of [['--codex'], ['--claude-code'], ['test', '--model'], ['telegram', '--write'], ['--write', 'bot'], ['--model', MODEL]]) {
     assert.equal((await cli(args, { home })).code, 2);
   }

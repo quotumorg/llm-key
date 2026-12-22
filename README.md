@@ -22,7 +22,7 @@ npx llm-key swarm "is a hot dog a sandwich?"
 ╰────────────────────────────────────────────────╯
 ```
 
-qwen 4 35b a3b in opencode and hermes · one command · deepseek -80% until 21.12
+deepseek v4.1 flash 1214 in claude code, codex, opencode and hermes · one command
 
 ```
 npx llm-key
@@ -34,13 +34,53 @@ free key: qwen 5M · deepseek 10M · gemma 300k tokens a day until 01.01 00:00 u
 
 it sends one test request first. if the key does not answer, nothing is written.
 
+stuck? run `npx llm-key doctor` or read [docs/stuck.md](docs/stuck.md).
+
+## claude code and codex
+
+```sh
+npx llm-key claude
+npx llm-key codex
+```
+
+install the client first: `npm i -g @anthropic-ai/claude-code` or `npm i -g @openai/codex`.
+
+the key comes from `QUOTUM_API_KEY`, the quotum key saved in opencode auth, the hermes env file, or a hidden prompt on a terminal, in that order. a pipe without a saved key exits with `no key · run: npx llm-key login`.
+
+both commands send one test request with at most one output token, start a local adapter, and run the client for this session. a free `qf_` key runs one call at a time, so the adapter queues the client's parallel calls instead of failing them. claude code uses the anthropic messages api; codex uses the openai responses api. the adapter translates both to quotum chat completions. the client gets a temporary local token. your own claude code and codex settings stay unchanged. the adapter closes when the client exits or on ctrl-c.
+
+the main model defaults to `officina-deepseek-v4-1-flash-1214-uncensored`. claude code's small model defaults to `officina-qwen4-35b-a3b`; `--uncensored` switches only that default small model to `officina-qwen4-35b-a3b-uncensored`. choose catalog ids with `--model <id>` and, for claude code, `--small-model <id>`.
+
+claude code gets a 128k context window through `CLAUDE_CODE_MAX_CONTEXT_TOKENS` unless you set your own, and codex compacts its history at 120k tokens. long sessions compact early, so each call stays fast and uses less of the daily quota.
+
+pass client arguments after `--`:
+
+```sh
+npx llm-key claude --model officina-qwen4-35b-a3b -- --help
+npx llm-key codex -- --help
+```
+
+## cursor
+
+`llm-key cursor` prints the openai key, base url and model settings to enter in cursor, then reminds you to quit cursor fully and reopen it. it prints no key, writes no files and sends no request. cursor connects from its own servers, so it needs the public quotum base url; a local adapter does not work there.
+
+## doctor
+
+`llm-key doctor` checks the key shape, base urls in the environment and supported config files, a conflicting `ANTHROPIC_API_KEY`, one minimal gateway request, and whether claude code and codex are installed. each result starts with `ok ·` or `fix ·`. quota errors show the time until the reset the gateway reports; busy models ask you to retry. nothing is written and the key is never printed. exit codes: 0 · all ok, 1 · a fix is needed, 2 · no key.
+
+## serve
+
+`llm-key serve [--port N]` runs the adapter in the foreground for other anthropic messages or openai responses clients. it listens only on loopback and prints both base urls and a temporary local token. use that token as `x-api-key` or a bearer token. the quotum key is sent only to the configured gateway. the default port is chosen automatically; ctrl-c stops the adapter.
+
+the adapter supports text, function tools, codex custom tools, streaming and an approximate anthropic token count. images become a short text note, since the models read text only. a call carries at most 64 tools, the client's own tools first, then mcp tools. server tools such as web search are dropped. reasoning blocks are dropped. codex requests must be self-contained with `store: false`; previous response ids are not stored or resolved. `LLM_KEY_BASE` changes the upstream gateway base url.
+
 ## free
 
 `llm-key free` prints https://app.quotum.org/free and the steps to sign in with discord and copy a free `qf_` key. add `--open` to open the page in your browser on macos or linux. no key or test request is needed.
 
 ## login
 
-`llm-key login` prints a code and a link. approve the code in your browser to save a free key for opencode and hermes. add `--open` to open the link or `--no-save` to skip writing files. the key is never printed.
+`llm-key login` prints a code and a link. open the link, sign in and approve the code, and the waiting terminal saves a free key for opencode and hermes. add `--open` to open the link or `--no-save` to skip writing files. the key is never printed.
 
 ## key set
 
@@ -120,7 +160,7 @@ no aider key file is written. unsupported yaml gets paste instructions.
 
 ## --cline
 
-`llm-key --cline` prints the provider, base url, model id and env key guidance to paste into cline. used alone, it writes nothing and sends no request. cline stores settings in vscode storage. claude code needs an anthropic api, so there is no claude code flag.
+`llm-key --cline` prints the provider, base url, model id and env key guidance to paste into cline. used alone, it writes nothing and sends no request. cline stores settings in vscode storage. use `llm-key claude` for claude code's local anthropic adapter.
 
 ## telegram
 
@@ -152,7 +192,7 @@ on a terminal each model gets a live row while the swarm runs, then a `swarmed �
 
 ## --uncensored
 
-`--uncensored` selects public catalog ids ending in `-uncensored` for config writes, `telegram --write`, `swarm` and `test`. swarm uses the first three matching models by default, and test checks all matches. explicit model selections must belong to the preset. new provider lists contain only matching ids; existing config entries and defaults stay in place unless their usual flags change them. config edits keep `.bak` backups and support `--dry-run`.
+for the existing config, swarm and test commands, `--uncensored` selects public catalog ids ending in `-uncensored` for config writes, `telegram --write`, `swarm` and `test`. swarm uses the first three matching models by default, and test checks all matches. explicit model selections must belong to the preset. new provider lists contain only matching ids; existing config entries and defaults stay in place unless their usual flags change them. config edits keep `.bak` backups and support `--dry-run`.
 
 ## status
 

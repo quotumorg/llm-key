@@ -1,8 +1,12 @@
 {
   "name": "llm-key",
-  "version": "0.4.4",
-  "description": "deepseek v4.1 flash 1214 in opencode and hermes, one command",
+  "version": "0.5.0",
+  "description": "deepseek v4.1 flash 1214 in claude code, codex, opencode and hermes, one command",
   "keywords": [
+    "claude-code",
+    "codex",
+    "anthropic",
+    "cursor",
     "opencode",
     "hermes",
     "hermes-agent",
