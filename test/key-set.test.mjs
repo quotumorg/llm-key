@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { run, MODEL } from '../lib/main.mjs';
 import { KEY, tmpHome, listFiles } from './helpers.mjs';
 
@@ -12,7 +14,14 @@ const files = {
   continue: ['.continue/config.yaml'],
 };
 
-async function invoke(args, { home = tmpHome(), env = {}, status = 200, prompt, platform } = {}) {
+function pasted(text, tty) {
+  const stdin = Object.assign(new PassThrough(), { isTTY: tty, setRawMode: () => stdin });
+  if (tty) stdin.write(`${text}\r`);
+  else stdin.end(`${text}\n`);
+  return stdin;
+}
+
+async function invoke(args, { home = tmpHome(), env = {}, status = 200, prompt, platform, stdin } = {}) {
   let stdout = '', stderr = '', prompts = 0;
   const calls = [];
   const previous = globalThis.fetch;
@@ -23,8 +32,8 @@ async function invoke(args, { home = tmpHome(), env = {}, status = 200, prompt, 
   try {
     const code = await run(args, {
       env: { HOME: home, PATH: '', QUOTUM_API_KEY: KEY, LLM_KEY_BASE: 'http://127.0.0.1:9/v1', ...env },
-      stdout: { write: (s) => { stdout += s; } }, stderr: { write: (s) => { stderr += s; } },
-      prompt: async () => { prompts++; return prompt || ''; }, platform,
+      stdout: { write: (s) => { stdout += s; } }, stderr: Object.assign(new EventEmitter(), { write: (s) => { stderr += s; } }),
+      ...(stdin ? { stdin } : { prompt: async () => { prompts++; return prompt || ''; } }), platform,
     });
     assert.ok(!(stdout + stderr).includes(KEY));
     return { code, stdout, stderr, calls, prompts, home };
@@ -66,6 +75,15 @@ test('key set hidden prompt supplies the key', async () => {
   assert.equal(r.prompts, 1);
   assert.equal(r.calls.length, 1);
 });
+
+for (const [name, args, tty] of [['key set', ['key', 'set', '--opencode'], true], ['the plain run', [], true], ['key set from a pipe', ['key', 'set', '--opencode'], false]]) {
+  test(`the real hidden prompt takes the pasted key · ${name}`, async () => {
+    const r = await invoke(args, { env: { QUOTUM_API_KEY: '' }, stdin: pasted(KEY, tty) });
+    assert.equal(r.code, 0, r.stderr);
+    assert.match(r.stderr, /paste your quotum key/);
+    assert.equal(r.calls[0].headers.authorization, `Bearer ${KEY}`);
+  });
+}
 
 test('key set dry run preserves files and writes keep backups', async () => {
   const home = tmpHome();

@@ -1,5 +1,9 @@
 # changelog
 
+## 0.6.1
+
+- fix the key prompt: every key pasted or piped into it was refused as not a key. `QUOTUM_API_KEY`, saved keys and `llm-key login` were not affected.
+
 ## 0.6.0
 
 - add `llm-key mcp`, an mcp server over stdio with `ask` and `swarm` tools, so claude code, codex and cursor can ask open models for a second opinion with the same key.
