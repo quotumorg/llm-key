@@ -1,6 +1,6 @@
 {
   "name": "llm-key",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "deepseek v4.1 flash 1214 in claude code, codex, opencode and hermes, one command",
   "keywords": [
     "claude-code",

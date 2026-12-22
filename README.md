@@ -74,6 +74,25 @@ npx llm-key codex -- --help
 
 the adapter supports text, function tools, codex custom tools, streaming and an approximate anthropic token count. images become a short text note, since the models read text only. a call carries at most 64 tools, the client's own tools first, then mcp tools. server tools such as web search are dropped. reasoning blocks are dropped. codex requests must be self-contained with `store: false`; previous response ids are not stored or resolved. `LLM_KEY_BASE` changes the upstream gateway base url.
 
+## mcp
+
+```sh
+claude mcp add -s user llm-key -- npx -y llm-key mcp
+codex mcp add llm-key -- npx -y llm-key mcp
+```
+
+`llm-key mcp` gives claude code, codex, cursor or any mcp client two tools for a second opinion while your own model keeps working. `ask` sends one question to one model, by default deepseek v4.1 flash 1214 uncensored. `swarm` sends it to deepseek, qwen and gemma and returns every answer. the models see only the question the agent writes, not your files or the chat.
+
+the server speaks mcp over stdio and uses the same saved key as the other commands. it never prompts: without a key each tool call answers `no key · run npx llm-key login`. a free `qf_` key asks one model at a time. `--model <id>` changes the default model for `ask`. nothing is written.
+
+cursor and other clients that read an `mcpServers` json:
+
+```json
+{ "mcpServers": { "llm-key": { "command": "npx", "args": ["-y", "llm-key", "mcp"] } } }
+```
+
+codex waits 60 seconds for a tool call by default. for long answers add `tool_timeout_sec = 300` under `[mcp_servers.llm-key]` in your codex config.
+
 ## free
 
 `llm-key free` prints https://app.quotum.org/free and the steps to sign in with discord and copy a free `qf_` key. add `--open` to open the page in your browser on macos or linux. no key or test request is needed.

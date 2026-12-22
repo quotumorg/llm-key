@@ -73,6 +73,10 @@ cursor calls the base url from its own servers, so a `127.0.0.1` url or a local 
 
 a top-up shows in your balance after the payment confirms. `npx llm-key status` prints the balance and the free tokens left.
 
+## mcp tools say no key
+
+the mcp server reads the key once when your client starts it. run `npx llm-key login` in a terminal, then restart claude code, codex or cursor.
+
 ## still stuck
 
 open an issue at https://github.com/quotumorg/llm-key/issues with the output of `npx llm-key doctor`. it never prints your key.

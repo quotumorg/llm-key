@@ -1,5 +1,9 @@
 # changelog
 
+## 0.6.0
+
+- add `llm-key mcp`, an mcp server over stdio with `ask` and `swarm` tools, so claude code, codex and cursor can ask open models for a second opinion with the same key.
+
 ## 0.5.0
 
 - add claude code and codex session launchers with local anthropic messages and openai responses adapters, temporary tokens and one-token preflight checks.
