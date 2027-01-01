@@ -18,6 +18,8 @@ const options = () => ({ home: tmpHome(), base: 'http://127.0.0.1:9/v1' });
 for (const [name, headers, expected] of [
   ['modern', { 'x-quotum-quota': 'model=a; limit=100; left=90; reset=2026-12-19T20:00:00Z' }, /model=a · limit=100 · left=90 · reset=2026-12-19T20:00:00Z/],
   ['legacy', { 'x-quota-limit-usd': '0.10', 'x-quota-remaining-usd': '0.09', 'x-quota-reset': '2026-12-19T20:00:00Z' }, /limit-usd=0.10 · remaining-usd=0.09 · reset=2026-12-19T20:00:00Z/],
+  ['gateway', { 'x-ratelimit-limit-tokens': '20000000', 'x-ratelimit-remaining-tokens': '19916000', 'x-ratelimit-reset-tokens': '5400s' }, /^quota · model=officina-deepseek-v4-1-flash-1214-uncensored · limit=20000000 · left=19916000 · reset=\d{4}-\d\d-\d\dT[\d:.]+Z\n$/],
+  ['account key', { 'x-ratelimit-limit-tokens': '0', 'x-ratelimit-remaining-tokens': '0', 'x-ratelimit-reset-tokens': '0s' }, /^quota · not reported by the gateway\n$/],
   ['none', {}, /^quota · not reported by the gateway\n$/],
   ['malformed', { 'x-quotum-quota': 'model=a; limit=oops; left=1; reset=no' }, /^quota · not reported by the gateway\n$/],
 ]) test(`spend parses ${name} quota with one minimal call`, async () => {

@@ -1,0 +1,62 @@
+# a tag like v1.0.0 starts a release: tests, then the package waits on npm for a maintainer's approval,
+# and the release page appears once npm serves the version
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: the tag, the code and the changelog name one version
+        run: node scripts/release.mjs "$GITHUB_REF_NAME"
+      - name: hand the package to npm
+        run: npm view "llm-key@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep . || npm stage publish
+
+  page:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: wait for the approval on npm
+        run: until npm view "llm-key@${GITHUB_REF_NAME#v}" version 2>/dev/null | grep .; do sleep 30; done
+      - name: publish the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/release.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "llm-key ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

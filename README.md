@@ -2,235 +2,76 @@
 
 [![npm](https://img.shields.io/npm/v/llm-key)](https://www.npmjs.com/package/llm-key) [![node](https://img.shields.io/node/v/llm-key)](https://nodejs.org) [![license](https://img.shields.io/npm/l/llm-key)](LICENSE)
 
-swarm three open models from your terminal and get a receipt.
+claude code hits its plan limit, the same session goes on with deepseek on a free key. and a terminal of our own for days without any plan.
 
-[中文](README.zh-CN.md)
+![claude code reaches its plan limit, deepseek finds and fixes the bug in the same session, then claude is back and adds a test](docs/relay.gif)
 
-```
-npx llm-key swarm "is a hot dog a sandwich?"
-```
+claude's side and the limit are played by a script here, deepseek is the real one, the waits are cut.
 
-![llm-key swarm: three models answer live, then the swarm receipt](docs/demo.gif)
+[中文](docs/README.zh-CN.md) · [all commands](docs/commands.md)
 
-```
-╭─ swarm receipt ────────────────────────────────╮
-│ 8% overlap                                     │
-│ consensus  Qwen 4 35B A3B                      │
-│ dissent    DeepSeek V4.1 Flash 1214 Uncensored │
-│ fastest    Gemma 4 31B Uncensored · 24287 ms   │
-│ swarmed    3/3 answered · 475 tokens out       │
-╰────────────────────────────────────────────────╯
-```
+## relay
 
-deepseek v4.1 flash 1214 in claude code, codex, opencode and hermes · one command
+claude code says the plan limit is used up in the middle of your task and names an hour. start it through `relay` and the hours you would wait are not lost: the same session goes on with deepseek, and your first message after the reset goes back to claude.
 
 ```
-npx llm-key
+npx llm-key relay
 ```
 
-paste your quotum key when asked, or set `QUOTUM_API_KEY` first. no key yet: https://app.quotum.org/free
+the first start asks for a key: press enter, sign in with google, discord, github, email or a wallet, and it goes on by itself. then it starts your own claude code, claude's arguments go after `--`. with `npx llm-key relay -- --continue` it starts with your last session.
 
-free key: qwen 5M · deepseek 10M · gemma 300k tokens a day until 01.01 00:00 utc. the quota resets every day at 00:00 utc. sign in with discord at https://app.quotum.org/free
+at the limit relay ends that claude process and opens the same session again on deepseek, through a local adapter. from then on the conversation, code included, goes to quotum, the service that runs deepseek here, until you are back on claude. on the way back claude is told in which hours another model worked, so it checks those changes first. a picture or a very long text cannot move by itself: deepseek answers that one, your next message goes to claude. your claude login is only used by claude code itself.
 
-it sends one test request first. if the key does not answer, nothing is written.
+## code
 
-stuck? run `npx llm-key doctor` or read [docs/stuck.md](docs/stuck.md).
-
-## claude code and codex
-
-```sh
-npx llm-key claude
-npx llm-key codex
-```
-
-install the client first: `npm i -g @anthropic-ai/claude-code` or `npm i -g @openai/codex`.
-
-the key comes from `QUOTUM_API_KEY`, the quotum key saved in opencode auth, the hermes env file, or a hidden prompt on a terminal, in that order. a pipe without a saved key exits with `no key · run: npx llm-key login`.
-
-both commands send one test request with at most one output token, start a local adapter, and run the client for this session. a free `qf_` key runs one call at a time, so the adapter queues the client's parallel calls instead of failing them. claude code uses the anthropic messages api; codex uses the openai responses api. the adapter translates both to quotum chat completions. the client gets a temporary local token. your own claude code and codex settings stay unchanged. the adapter closes when the client exits or on ctrl-c.
-
-the main model defaults to `officina-deepseek-v4-1-flash-1214-uncensored`. claude code's small model defaults to `officina-qwen4-35b-a3b`; `--uncensored` switches only that default small model to `officina-qwen4-35b-a3b-uncensored`. choose catalog ids with `--model <id>` and, for claude code, `--small-model <id>`.
-
-claude code gets a 128k context window through `CLAUDE_CODE_MAX_CONTEXT_TOKENS` unless you set your own, and codex compacts its history at 120k tokens. long sessions compact early, so each call stays fast and uses less of the daily quota.
-
-pass client arguments after `--`:
-
-```sh
-npx llm-key claude --model officina-qwen4-35b-a3b -- --help
-npx llm-key codex -- --help
-```
-
-## cursor
-
-`llm-key cursor` prints the openai key, base url and model settings to enter in cursor, then reminds you to quit cursor fully and reopen it. it prints no key, writes no files and sends no request. cursor connects from its own servers, so it needs the public quotum base url; a local adapter does not work there.
-
-## doctor
-
-`llm-key doctor` checks the key shape, base urls in the environment and supported config files, a conflicting `ANTHROPIC_API_KEY`, one minimal gateway request, and whether claude code and codex are installed. each result starts with `ok ·` or `fix ·`. quota errors show the time until the reset the gateway reports; busy models ask you to retry. nothing is written and the key is never printed. exit codes: 0 · all ok, 1 · a fix is needed, 2 · no key.
-
-## serve
-
-`llm-key serve [--port N]` runs the adapter in the foreground for other anthropic messages or openai responses clients. it listens only on loopback and prints both base urls and a temporary local token. use that token as `x-api-key` or a bearer token. the quotum key is sent only to the configured gateway. the default port is chosen automatically; ctrl-c stops the adapter.
-
-the adapter supports text, function tools, codex custom tools, streaming and an approximate anthropic token count. images become a short text note, since the models read text only. a call carries at most 64 tools, the client's own tools first, then mcp tools. server tools such as web search are dropped. reasoning blocks are dropped. codex requests must be self-contained with `store: false`; previous response ids are not stored or resolved. `LLM_KEY_BASE` changes the upstream gateway base url.
-
-## mcp
-
-```sh
-claude mcp add -s user llm-key -- npx -y llm-key mcp
-codex mcp add llm-key -- npx -y llm-key mcp
-```
-
-`llm-key mcp` gives claude code, codex, cursor or any mcp client two tools for a second opinion while your own model keeps working. `ask` sends one question to one model, by default deepseek v4.1 flash 1214 uncensored. `swarm` sends it to deepseek, qwen and gemma and returns every answer. the models see only the question the agent writes, not your files or the chat.
-
-the server speaks mcp over stdio and uses the same saved key as the other commands. it never prompts: without a key each tool call answers `no key · run npx llm-key login`. a free `qf_` key asks one model at a time. `--model <id>` changes the default model for `ask`. nothing is written.
-
-cursor and other clients that read an `mcpServers` json:
-
-```json
-{ "mcpServers": { "llm-key": { "command": "npx", "args": ["-y", "llm-key", "mcp"] } } }
-```
-
-codex waits 60 seconds for a tool call by default. for long answers add `tool_timeout_sec = 300` under `[mcp_servers.llm-key]` in your codex config.
-
-## free
-
-`llm-key free` prints https://app.quotum.org/free and the steps to sign in with discord and copy a free `qf_` key. add `--open` to open the page in your browser on macos or linux. no key or test request is needed.
-
-## login
-
-`llm-key login` prints a code and a link. open the link, sign in and approve the code, and the waiting terminal saves a free key for opencode and hermes. add `--open` to open the link or `--no-save` to skip writing files. the key is never printed.
-
-## key set
-
-`llm-key key set` takes `QUOTUM_API_KEY` or a hidden pasted key, checks its shape and sends the same single test request as the plain run. a failed request writes nothing. the key is never printed.
-
-the default tools are opencode and hermes. select only the tools you want with `--opencode`, `--hermes`, `--aider` and `--continue`, or use `--all` for all four. existing writers and their key handling apply: aider prints shell guidance, and continue references its secret. existing files get `.bak` backups. add `--dry-run` to preview without writing.
-
-## what it writes
-
-two files per harness, each backed up to `<file>.bak` before the edit:
-
-- opencode · `~/.config/opencode/opencode.json` (adds the quotum provider, keeps your other keys) · `~/.local/share/opencode/auth.json` (the key, mode 0600)
-- hermes · `~/.hermes/config.yaml` (adds a quotum entry under `providers:`) · `~/.hermes/.env` (`QUOTUM_API_KEY=...`, mode 0600)
-
-your default model stays as it is. `llm-key --default` switches it to quotum. `llm-key --dry-run` shows the diff and writes nothing.
-
-## --subagent
-
-`llm-key --subagent` also sets routine delegated work to qwen 4 35b a3b.
-
-opencode · adds `agent.fast` in `opencode.json`, keeps your other agents:
-
-```json
-{
-  "agent": {
-    "fast": {
-      "mode": "subagent",
-      "model": "quotum/officina-qwen4-35b-a3b",
-      "description": "routine delegated work: search, edits, tests, summaries"
-    }
-  }
-}
-```
-
-hermes · sets `delegation.provider` and `delegation.model` in `~/.hermes/config.yaml`, keeps other keys:
-
-```yaml
-delegation:
-  provider: quotum
-  model: officina-qwen4-35b-a3b
-```
-
-each existing config gets a `.bak` before the edit. restore it to undo. `llm-key --subagent --dry-run` shows both diffs and writes nothing. without `--subagent`, agents and delegation stay as they are.
-
-## undo
-
-restore the `.bak` files:
+no plan at all, or you want deepseek, qwen and glimmer side by side: Veredus, a terminal of our own, built on [pi](https://pi.dev). the name is the post horse of the romans: a fresh one takes over where the last one stops.
 
 ```
-mv ~/.config/opencode/opencode.json.bak ~/.config/opencode/opencode.json
-mv ~/.local/share/opencode/auth.json.bak ~/.local/share/opencode/auth.json
-mv ~/.hermes/config.yaml.bak ~/.hermes/config.yaml
-mv ~/.hermes/.env.bak ~/.hermes/.env
+npx llm-key code
 ```
 
-a file with no `.bak` was created by llm-key, delete it to undo.
+drop a photo in and it reads it. `ctrl+y` lists and copies code blocks. a number answers a question the agent asks. `/review` walks your change function by function and checks each hint against the code before you see it. it can still be wrong, so a fix starts with a test that shows the bug. `/swarm` asks all three models the same question. `/effort high` or `shift+tab` lets deepseek think longer. `/fresh` starts a clean talk with the goal, the decisions and the files already in it, instead of a long one that forgets. before a push, a hard reset or a delete that takes the whole folder or reaches outside it, it asks first and says what the command would do; it asks, it does not sandbox, so read what it wants to run.
 
-by [quotum](https://quotum.org)
+a key the agent meets in a file or an output is hidden: the model, the screen and the saved talk get a name for it, and the real key goes back in only in the command or file that needs it. a command that would take a key out of your computer asks you every time. it does not see what a program does that reads `.env` by itself, and what you type after `!` is saved as you typed it. `/private` covers your name, user name, mail, ip and wallet addresses on the screen before you share it or take a picture. `/private big plan` covers these words too. only the screen: the model and the saved talk still have them, and a picture or a value that breaks over two rows is not fully covered.
 
-## test
+`/snap` makes a picture of the last answer or review and puts it into your clipboard and your pictures folder. it is drawn from the text, so nothing else on your screen is in it, and what `/private` covers is covered in it every time. look at it before you post it: a name it does not know stays readable. latin, greek and cyrillic letters so far, set in jetbrains mono (ofl 1.1).
 
-`llm-key test` sends one chat request per public model and prints one result per model. `llm-key test --model <id> --model <id>` selects models. each request asks "say ok" with at most 16 output tokens. the key comes from `QUOTUM_API_KEY` or the hidden prompt. nothing is written. exit codes: 0 · all ok, 1 · any request failed, 2 · no usable key.
+<img src="docs/snap.png" width="570" alt="a review of one file by deepseek: six numbered findings in src/transfer.js, and one more that did not hold against the code">
 
-## --aider
+a real review by deepseek, eight new lines that move money from one account to another.
 
-`llm-key --aider` also adds absent base url and model settings to `~/.aider.conf.yml`. existing settings stay in place, with changes printed for you to make. set the key in your shell before running aider:
+when one model's free tokens for the day are used up, the next one goes on in the same session. it needs node 22.19+; the first run sets pi up once, about 125 mb in `~/.llm-key`.
 
-```sh
-export OPENAI_API_KEY="$QUOTUM_API_KEY"
+## a key
+
+`relay` and `code` ask for it at the first start and keep it in `~/.llm-key`. for opencode and hermes:
+
+```
+npx llm-key login
 ```
 
-no aider key file is written. unsupported yaml gets paste instructions.
+prints a code and a link. sign in, approve the code, and the key is saved in both configs. how much is free a day: https://app.quotum.org/free
 
-## --continue
+## one command line for all of it
 
-`llm-key --continue` also appends a quotum model to `~/.continue/config.yaml` unless that base url is already present. set `QUOTUM_API_KEY` in continue's secrets first. the config references `${{ secrets.QUOTUM_API_KEY }}`. unsupported yaml gets paste instructions.
+put `npx` in front, or run `npm i -g llm-key` once.
 
-## --cline
+| command | what it does |
+|---|---|
+| `llm-key` | saves your key and points opencode and hermes at quotum |
+| `llm-key relay` | your own claude code. when its plan limit is used up, the same session goes on with deepseek |
+| `llm-key code` | Veredus, our own terminal for deepseek, qwen and glimmer |
+| `llm-key claude` / `codex` | the official claude code or codex client, on quotum models |
+| `llm-key review` | checks a git change for bugs before you commit it |
+| `llm-key swarm "question"` | asks three open models the same question and shows where they agree |
+| `llm-key login` | a free key for opencode and hermes, approved in your browser |
+| `llm-key doctor` | checks the key, the base url and one real request |
+| `llm-key status` | one line for your shell prompt |
 
-`llm-key --cline` prints the provider, base url, model id and env key guidance to paste into cline. used alone, it writes nothing and sends no request. cline stores settings in vscode storage. use `llm-key claude` for claude code's local anthropic adapter.
+flags, writers for hermes and opencode, aider, cursor, cline, continue, the mcp server and the older commands: [docs/commands.md](docs/commands.md).
 
-## telegram
+stuck: `npx llm-key doctor` or [docs/stuck.md](docs/stuck.md).
 
-`llm-key telegram` prints the steps for your own hermes agent bot: create a bot with botfather, set your allowed user id and put the bot token and quotum key in the profile env.
+want to change something: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-`llm-key telegram --write <profile>` creates `~/.hermes/profiles/<profile>/config.yaml` and `.env` from `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USERS` and `QUOTUM_API_KEY`. all three are required. the env file has mode 0600 and values are never printed. an existing profile is refused. add `--dry-run` to preview without writing. this command works offline and prints a systemd unit for you to install yourself.
-
-run the profile with:
-
-```sh
-HERMES_HOME="$HOME/.hermes/profiles/<profile>" hermes gateway run
-```
-
-optional config edits keep `.bak` backups and support `--dry-run`. the default run still configures only opencode and hermes.
-
-## swarm
-
-`llm-key swarm "question"` asks deepseek v4.1 flash 1214, qwen 4 35b a3b and gemma 4 31b in parallel, with your usual env key or hidden prompt. `--models a,b,c` selects ids and `--max-tokens N` changes the default 512 output tokens per model. each answer shows the model name, elapsed milliseconds and input/output tokens from response usage. missing usage shows `?`. a failed model prints its reason while the others finish. `--json` prints an array with model, name, answer, ms and usage, or error. exit codes: 0 · at least one answer, 1 · no answers, 2 · invalid input or no usable key. nothing is written except the one-time star-hint marker below.
-
-on a terminal each model gets a live row while the swarm runs, then a `swarmed · 3/3 answered · fastest <model>` line. rows and colour go to stderr, so piped answers and `--json` stay plain. `NO_COLOR` or `TERM=dumb` turns colour and rows off. after the first successful swarm or login on a terminal it prints one line asking for a github star and writes an empty `~/.config/llm-key/star-hint` so it never asks again; never with `NO_COLOR`, `CI` or a pipe.
-
-## preflight
-
-`llm-key preflight` runs `hermes plugins install quotumorg/rh-preflight --no-enable`, then `hermes plugins enable rh-preflight`, then `hermes plugins list`. it stops if a command fails. `--dry-run` prints only those commands. if hermes is missing from your path, it prints the commands and exits 2. plugin files and settings are managed by hermes.
-
-## spend
-
-`llm-key spend` makes one chat request with at most one output token and prints quota headers. it reads `x-quotum-quota` model, limit, left and reset fields, falling back to the legacy usd limit, remaining and reset headers. this request can use quota. if the gateway sends no quota, it prints `quota · not reported by the gateway`. nothing is written.
-
-## --uncensored
-
-for the existing config, swarm and test commands, `--uncensored` selects public catalog ids ending in `-uncensored` for config writes, `telegram --write`, `swarm` and `test`. swarm uses the first three matching models by default, and test checks all matches. explicit model selections must belong to the preset. new provider lists contain only matching ids; existing config entries and defaults stay in place unless their usual flags change them. config edits keep `.bak` backups and support `--dry-run`.
-
-## status
-
-`llm-key status` prints one line for a shell prompt, tmux or a statusline:
-
-```text
-quotum · $1.20 left · 84k free tokens · bell in 3h
-```
-
-it makes one request with at most one output token. money comes from the legacy remaining usd header, and free tokens from `x-quotum-quota`, as in spend. missing or invalid headers show `quota n/a` in that slot. the bell is the next daily reset at 20:00 utc, calculated from your local clock, in hours or minutes under one hour. request failures still exit 0. no usable key exits 2. `llm-key status --no-call` prints only the bell, without a key or request. nothing is written.
-
-## --cap
-
-`llm-key swarm "question" --cap 1.20` and `llm-key test --cap 1.20` switch subsequent calls to free officina models when the reported remaining usd balance drops below the given threshold. amounts are nonnegative decimal usd with at most nine fractional digits. the first response establishes the balance, and each later response updates it using the quota header delta. the first call can use paid quota.
-
-capped swarm sends calls in order so each response can change the next model. uncapped swarm stays parallel. fallback models come from the catalog's officina marker and respect `--uncensored`. it prints `cap reached · switched to <name>` once. missing or invalid money headers skip cap checking for the rest of the run with one warning. `--json` keeps the result array on stdout and sends cap notices to stderr. this is a client check between calls; it cannot limit the cost of an active call. nothing is written.
-
-## routine
-
-`llm-key routine "every day at 09:00" "summarize my inbox"` runs `hermes cron create` with those two arguments. add `--telegram` to pass `--deliver telegram`. hermes manages the routine and its delivery settings. no quotum key is needed for this command.
-
-`--dry-run` prints the quoted command and runs nothing. if hermes is missing from your path, it prints the command and exits 2. a failed hermes command exits 1. no config files are edited by llm-key.
+by [quotum](https://quotum.org) · mit

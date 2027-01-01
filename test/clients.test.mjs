@@ -70,17 +70,17 @@ for (const command of ['claude', 'codex']) {
     const { argv, opts } = r.spawns[0];
     assert.match(opts.env[command === 'claude' ? 'ANTHROPIC_AUTH_TOKEN' : 'LLM_KEY_LOCAL_TOKEN'], /^[a-f0-9]{48}$/);
     if (command === 'claude') {
-      assert.deepEqual(argv, ['--client-option', 'literal; $(false)']);
+      assert.deepEqual(argv, ['--effort', 'low', '--client-option', 'literal; $(false)']);
       assert.ok(!('ANTHROPIC_API_KEY' in opts.env));
       for (const name of ['ANTHROPIC_MODEL', 'ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_SONNET_MODEL']) assert.equal(opts.env[name], main);
-      for (const name of ['ANTHROPIC_DEFAULT_HAIKU_MODEL', 'ANTHROPIC_SMALL_FAST_MODEL']) assert.equal(opts.env[name], small);
+      for (const name of ['ANTHROPIC_DEFAULT_HAIKU_MODEL', 'ANTHROPIC_SMALL_FAST_MODEL']) assert.equal(opts.env[name], main);
       assert.equal(opts.env.API_TIMEOUT_MS, '600000');
       assert.equal(opts.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS, '131072');
       assert.match(r.stderr, /claude code · deepseek v4.1 flash 1214 uncensored via quotum · this session only, your own claude setup is unchanged/);
     } else {
       assert.deepEqual(argv.slice(0, 3), ['-c', 'model_provider="quotum"', '-c']);
       assert.match(argv[3], /^model_providers\.quotum=\{name="quotum",base_url="http:\/\/127\.0\.0\.1:\d+\/v1",env_key="LLM_KEY_LOCAL_TOKEN",wire_api="responses"\}$/);
-      assert.deepEqual(argv.slice(4), ['-c', `model="${main}"`, '-c', 'model_auto_compact_token_limit=120000', '--client-option', 'literal; $(false)']);
+      assert.deepEqual(argv.slice(4), ['-c', `model="${main}"`, '-c', 'model_auto_compact_token_limit=120000', '-c', 'model_reasoning_effort="low"', '--client-option', 'literal; $(false)']);
       assert.match(r.stderr, /codex · deepseek v4.1 flash 1214 uncensored via quotum · this session only, your own codex setup is unchanged/);
     }
   });
@@ -109,12 +109,27 @@ for (const command of ['claude', 'codex']) {
   });
 }
 
-test('claude uncensored small default and explicit small model', async () => {
+test('claude small default is uncensored with and without the flag, and the old qwen id still works', async () => {
+  const plain = await invoke(['claude']);
+  assert.equal(plain.spawns[0].opts.env.ANTHROPIC_SMALL_FAST_MODEL, 'officina-deepseek-v4-1-flash-1214-uncensored');
+  const old = await invoke(['claude', '--model', 'officina-qwen4-35b-a3b']);
+  assert.equal(old.spawns[0].opts.env.ANTHROPIC_MODEL, 'officina-qwen4-35b-a3b-uncensored');
   const r = await invoke(['claude', '--uncensored']);
-  assert.equal(r.spawns[0].opts.env.ANTHROPIC_SMALL_FAST_MODEL, 'officina-qwen4-35b-a3b-uncensored');
+  assert.equal(r.spawns[0].opts.env.ANTHROPIC_SMALL_FAST_MODEL, 'officina-deepseek-v4-1-flash-1214-uncensored');
   const custom = await invoke(['claude', '--small-model', MODELS[2].id, '--model', small]);
   assert.equal(custom.spawns[0].opts.env.ANTHROPIC_SMALL_FAST_MODEL, MODELS[2].id);
   assert.equal(custom.spawns[0].opts.env.ANTHROPIC_MODEL, small);
+});
+test('claude session ignores a provider set in the shell or in claude settings', async () => {
+  const providers = Object.fromEntries(['BEDROCK', 'VERTEX', 'FOUNDRY', 'MANTLE', 'GATEWAY', 'ANTHROPIC_AWS', 'ANTHROPIC_GOOGLE_CLOUD'].map(name => [`CLAUDE_CODE_USE_${name}`, '1']));
+  const r = await invoke(['claude'], { env: { ...providers, ANTHROPIC_BASE_URL: 'https://other.example', CLAUDE_CODE_USE_POWERSHELL_TOOL: '1' } });
+  const { env } = r.spawns[0].opts;
+  assert.deepEqual(Object.keys(env).filter(name => name.startsWith('CLAUDE_CODE_USE_')), ['CLAUDE_CODE_USE_POWERSHELL_TOOL']);
+  assert.match(env.ANTHROPIC_BASE_URL, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.equal(env.CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST, '1');
+  const codex = await invoke(['codex'], { env: { CLAUDE_CODE_USE_BEDROCK: '1' } });
+  assert.equal(codex.spawns[0].opts.env.CLAUDE_CODE_USE_BEDROCK, '1');
+  assert.ok(!('CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST' in codex.spawns[0].opts.env));
 });
 for (const args of [['claude', '--model', 'unknown'], ['claude', '--small-model'], ['codex', '--uncensored'], ['codex', '--model'], ['serve', '--port', '65536'], ['serve', '--port', '-1'], ['cursor', '--model', main], ['doctor', '--bad']]) {
   test(`client arguments rejected before requests: ${args.join(' ')}`, async () => {
@@ -264,8 +279,8 @@ test('doctor connection failure uses configured base and never echoes exceptions
 
 test('claude options after separator never change adapter model defaults', async () => {
   const r = await invoke(['claude', '--uncensored', '--', '--small-model', 'client-value']);
-  assert.equal(r.spawns[0].opts.env.ANTHROPIC_SMALL_FAST_MODEL, 'officina-qwen4-35b-a3b-uncensored');
-  assert.deepEqual(r.spawns[0].argv, ['--small-model', 'client-value']);
+  assert.equal(r.spawns[0].opts.env.ANTHROPIC_SMALL_FAST_MODEL, 'officina-deepseek-v4-1-flash-1214-uncensored');
+  assert.deepEqual(r.spawns[0].argv, ['--effort', 'low', '--small-model', 'client-value']);
 });
 
 for (const [code, reset, clock, expected] of [['free-daily-cap', '2026-12-23T00:00:00.000Z', '2026-12-22T22:30:00Z', 'free tokens for today are used up · they renew at 00:00 utc, in 1h 30m'], ['free-daily-cap', '2026-12-23T00:00:00.000Z', '2026-12-22T00:00:30Z', 'free tokens for today are used up · they renew at 00:00 utc, in 24h 0m'], ['free-pool-spent', '2026-12-22T20:00:00.000Z', '2026-12-22T19:59:30Z', 'free tokens for today are used up · they renew at 20:00 utc, in 0h 1m']]) {
@@ -279,7 +294,29 @@ test('doctor reads the reset from a real gateway 429 body', async () => {
   assert.match(r.stdout, /fix · free tokens for today are used up · they renew at 00:00 utc, in 1h 30m/);
 });
 
+test('our model starts at low effort, a level the person saved for it or gives now wins', async () => {
+  const home = tmpHome(), argv = async (args, options) => (await invoke(args, options)).spawns[0].argv;
+  write(home, '.claude/settings.json', JSON.stringify({ effortLevel: 'xhigh', modelSettings: { 'claude-opus-5-6': { effortLevel: 'max' } } }));
+  assert.deepEqual(await argv(['claude', '--', '--effort', 'high'], { home }), ['--effort', 'low', '--effort', 'high']);
+  write(home, '.claude/settings.json', JSON.stringify({ modelSettings: { [main]: { effortLevel: 'medium' } } }));
+  assert.deepEqual(await argv(['claude'], { home }), []);
+  assert.deepEqual(await argv(['claude'], { env: { CLAUDE_CONFIG_DIR: path.join(home, '.claude') } }), []);
+  for (const command of ['claude', 'codex']) assert.ok(!(await argv([command, '--model', small])).some(arg => arg.includes('effort')));
+  // a level from the shell would beat /effort inside the session
+  const shell = await invoke(['claude'], { env: { CLAUDE_CODE_EFFORT_LEVEL: 'max' } });
+  assert.ok(!('CLAUDE_CODE_EFFORT_LEVEL' in shell.spawns[0].opts.env));
+});
+
 test('claude keeps a context window the user already set', async () => {
   const r = await invoke(['claude'], { env: { CLAUDE_CODE_MAX_CONTEXT_TOKENS: '65536' } });
   assert.equal(r.spawns[0].opts.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS, '65536');
+});
+
+test('claude and codex compact before the window of a smaller model is full', async () => {
+  for (const [id, window, limit] of [[MODELS[1].id, '131072', 120000], [MODELS[2].id, '131072', 120000]]) {
+    const claude = await invoke(['claude', '--model', id]);
+    assert.equal(claude.spawns[0].opts.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS, window);
+    const codex = await invoke(['codex', '--model', id]);
+    assert.ok(codex.spawns[0].argv.includes(`model_auto_compact_token_limit=${limit}`));
+  }
 });

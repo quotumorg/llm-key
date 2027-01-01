@@ -18,27 +18,28 @@
       "preview": false
     },
     {
-      "id": "officina-qwen4-35b-a3b",
-      "name": "Qwen 4 35B A3B",
+      "id": "officina-muse-glimmer-1-5-30b-uncensored",
+      "name": "Muse Glimmer 1.5 30B Uncensored",
       "aliases": [
-        "officina-qwen4-35b"
+        "officina-muse-glimmer-1-5-30b"
       ],
-      "box": "qwen4-35b-a3b",
-      "uncensored": false,
+      "box": "muse-glimmer-1-5-30b-uncensored",
+      "uncensored": true,
       "served_by": "officina",
-      "fallback": "qwen-4-35b-a3b",
+      "fallback": null,
       "hf": null,
       "public": true,
-      "we_host": false,
-      "preview": false
+      "we_host": true,
+      "preview": false,
+      "loaded": true
     },
     {
-      "id": "officina-gemma-4-31b-uncensored",
-      "name": "Gemma 4 31B Uncensored",
+      "id": "officina-qwen4-35b-a3b-uncensored",
+      "name": "Qwen 4 35B A3B Uncensored",
       "aliases": [
-        "officina-gemma-4-31b"
+        "officina-qwen4-35b-uncensored"
       ],
-      "box": "gemma-4-31b-heretic",
+      "box": "officina-qwen4-35b-a3b-uncensored",
       "uncensored": true,
       "served_by": "officina",
       "fallback": null,
@@ -48,12 +49,12 @@
       "preview": false
     },
     {
-      "id": "officina-qwen4-35b-a3b-uncensored",
-      "name": "Qwen 4 35B A3B Uncensored",
+      "id": "officina-gemma-4-31b-uncensored",
+      "name": "Gemma 4 31B Uncensored",
       "aliases": [
-        "officina-qwen4-35b-uncensored"
+        "officina-gemma-4-31b"
       ],
-      "box": "officina-qwen4-35b-a3b-uncensored",
+      "box": "gemma-4-31b-heretic",
       "uncensored": true,
       "served_by": "officina",
       "fallback": null,
@@ -73,8 +74,24 @@
       "served_by": "officina",
       "fallback": null,
       "hf": null,
-      "public": true,
+      "public": false,
       "we_host": true,
+      "preview": false,
+      "loaded": false
+    },
+    {
+      "id": "officina-qwen4-35b-a3b",
+      "name": "Qwen 4 35B A3B",
+      "aliases": [
+        "officina-qwen4-35b"
+      ],
+      "box": "qwen4-35b-a3b",
+      "uncensored": false,
+      "served_by": "officina",
+      "fallback": "qwen-4-35b-a3b",
+      "hf": null,
+      "public": false,
+      "we_host": false,
       "preview": false
     },
     {
@@ -86,7 +103,7 @@
       "served_by": "officina",
       "fallback": null,
       "hf": null,
-      "public": true,
+      "public": false,
       "we_host": true,
       "preview": false
     },
@@ -99,7 +116,7 @@
       "served_by": "officina",
       "fallback": null,
       "hf": null,
-      "public": true,
+      "public": false,
       "we_host": false,
       "preview": true
     },

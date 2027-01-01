@@ -11,6 +11,11 @@ test('responses translates instructions, string input and request options', () =
   assert.equal(toChat({ model: MODELS[1].id }, models).model, MODELS[1].id);
 });
 
+test('responses effort goes on for a model that has levels', () => {
+  assert.equal(toChat({ input: 'hi', reasoning: { effort: 'high', summary: 'auto' } }, models).reasoning_effort, 'high');
+  for (const req of [{ reasoning: { summary: 'auto' } }, { reasoning: { effort: 'ultra' } }, { model: MODELS[1].id, reasoning: { effort: 'high' } }]) assert.ok(!('reasoning_effort' in toChat({ input: 'hi', ...req }, models)));
+});
+
 test('responses groups consecutive calls, maps roles, drops reasoning and wraps custom input', () => {
   const chat = toChat({ input: [{ type: 'message', role: 'developer', content: [{ type: 'input_text', text: 'rules' }] }, { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'a' }, { type: 'output_text', text: 'b' }] }, { type: 'function_call', call_id: 'a', name: 'read', arguments: '{}' }, { type: 'function_call', call_id: 'b', name: 'read', arguments: '{"x":1}' }, { type: 'function_call_output', call_id: 'a', output: 'done' }, { type: 'custom_tool_call', call_id: 'c', name: 'patch', input: 'patch text' }, { type: 'custom_tool_call_output', call_id: 'c', output: 'patched' }, { type: 'reasoning', summary: ['private'] }], tools }, models);
   assert.deepEqual(chat.messages, [{ role: 'system', content: 'rules' }, { role: 'user', content: 'a\n\nb' }, { role: 'assistant', content: null, tool_calls: [{ id: 'a', type: 'function', function: { name: 'read', arguments: '{}' } }, { id: 'b', type: 'function', function: { name: 'read', arguments: '{"x":1}' } }] }, { role: 'tool', tool_call_id: 'a', content: 'done' }, { role: 'assistant', content: null, tool_calls: [{ id: 'c', type: 'function', function: { name: 'patch', arguments: '{"input":"patch text"}' } }] }, { role: 'tool', tool_call_id: 'c', content: 'patched' }]);
@@ -20,8 +25,18 @@ test('responses groups consecutive calls, maps roles, drops reasoning and wraps 
   assert.ok(!JSON.stringify(chat).includes('customNames'));
 });
 
+test('responses images go to a model that sees them, those of a tool after all its answers', () => {
+  const url = data => ({ type: 'input_image', image_url: `data:image/png;base64,${data}` }), part = data => ({ type: 'image_url', image_url: { url: `data:image/png;base64,${data}` } });
+  const chat = toChat({ input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: 'see' }, url('a')] }, { type: 'function_call', call_id: 'v', name: 'view', arguments: '{}' }, { type: 'function_call', call_id: 'w', name: 'view', arguments: '{}' },
+    { type: 'function_call_output', call_id: 'v', output: [url('b')] }, { type: 'function_call_output', call_id: 'w', output: 'ok' }] }, models);
+  assert.deepEqual(chat.messages.map(m => m.role), ['user', 'assistant', 'tool', 'tool', 'user']);
+  assert.deepEqual(chat.messages[0].content, [{ type: 'text', text: 'see' }, part('a')]);
+  assert.equal(chat.messages[2].content, '[the image is in the next message]');
+  assert.deepEqual(chat.messages[4].content, [part('b')]);
+});
+
 test('responses tool output parts keep text and turn images into a note', () => {
-  const chat = toChat({ input: [{ type: 'function_call', call_id: 'v', name: 'view_image', arguments: '{}' }, { type: 'function_call_output', call_id: 'v', output: [{ type: 'input_text', text: 'shot' }, { type: 'input_image', image_url: 'data:image/png;base64,' + 'A'.repeat(5000) }] }] }, models);
+  const chat = toChat({ model: MODELS[1].id, input: [{ type: 'function_call', call_id: 'v', name: 'view_image', arguments: '{}' }, { type: 'function_call_output', call_id: 'v', output: [{ type: 'input_text', text: 'shot' }, { type: 'input_image', image_url: 'data:image/png;base64,' + 'A'.repeat(5000) }] }] }, models);
   assert.deepEqual(chat.messages[1], { role: 'tool', tool_call_id: 'v', content: 'shot\n\n[image left out · the model reads text only]' });
 });
 

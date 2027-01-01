@@ -88,8 +88,8 @@ test('mcp ask sends one request with the default model and returns the answer wi
   assert.equal(g.seen[0].url, BASE + '/chat/completions');
   assert.equal(g.seen[0].auth, `Bearer ${KEY}`);
   assert.deepEqual(g.seen[0].body, { model: MAIN, messages: [{ role: 'user', content: 'is 2+2 4?' }], max_tokens: 1024 });
-  await s.call('ask', { question: 'q', model: 'officina-qwen4-35b-a3b', max_tokens: 64 });
-  assert.deepEqual([g.seen[1].body.model, g.seen[1].body.max_tokens], ['officina-qwen4-35b-a3b', 64]);
+  await s.call('ask', { question: 'q', model: 'officina-qwen4-35b-a3b-uncensored', max_tokens: 64 });
+  assert.deepEqual([g.seen[1].body.model, g.seen[1].body.max_tokens], ['officina-qwen4-35b-a3b-uncensored', 64]);
   await s.close();
 });
 
@@ -108,16 +108,16 @@ test('mcp swarm runs one call at a time on a free key and in parallel on a paid 
 });
 
 test('mcp swarm keeps answers when one model fails and errors only when all fail', async () => {
-  const busy = gateway(({ body }) => body.model === 'officina-gemma-4-31b-uncensored' ? Response.json({ error: { code: 'officina-busy' } }, { status: 503 }) : Response.json({ choices: [{ message: { content: 'fine' } }] }));
+  const busy = gateway(({ body }) => body.model === 'officina-muse-glimmer-1-5-30b-uncensored' ? Response.json({ error: { code: 'officina-busy' } }, { status: 503 }) : Response.json({ choices: [{ message: { content: 'fine' } }] }));
   let s = session({ fetch: busy.fetch });
   let r = await s.call('swarm', { question: 'q' });
   assert.equal(r.isError, undefined);
-  assert.match(r.content[0].text, /## Gemma 4 31B Uncensored\nfail · model busy, try again in a minute/);
-  assert.match(r.content[0].text, /## Qwen 4 35B A3B · \d+ ms · \?\/\? tokens\n\nfine/);
+  assert.match(r.content[0].text, /## Muse Glimmer 1\.5 30B Uncensored\nfail · model busy, try again in a minute/);
+  assert.match(r.content[0].text, /## Qwen 4 35B A3B Uncensored · \d+ ms · \?\/\? tokens\n\nfine/);
   await s.close();
   const rejected = gateway(() => new Response('{}', { status: 401 }));
   s = session({ fetch: rejected.fetch });
-  r = await s.call('swarm', { question: 'q', models: ['officina-qwen4-35b-a3b'] });
+  r = await s.call('swarm', { question: 'q', models: ['officina-qwen4-35b-a3b-uncensored'] });
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /fail · key rejected/);
   r = await s.call('ask', { question: 'q' });
@@ -177,15 +177,33 @@ test('llm-key mcp runs from the cli, takes --model and never prompts for a key',
   };
   let r = await cli(['mcp', '--model', 'officina-qwen4-35b-a3b'], { QUOTUM_API_KEY: KEY });
   assert.equal(r.code, 0);
-  assert.match(r.answer.content[0].text, /^Qwen 4 35B A3B · /);
-  assert.equal(g.seen.at(-1).body.model, 'officina-qwen4-35b-a3b');
-  assert.match(r.stderr, /llm-key mcp · Qwen 4 35B A3B · waiting for an mcp client on stdin/);
+  assert.match(r.answer.content[0].text, /^Qwen 4 35B A3B Uncensored · /);
+  assert.equal(g.seen.at(-1).body.model, 'officina-qwen4-35b-a3b-uncensored');
+  assert.match(r.stderr, /llm-key mcp · Qwen 4 35B A3B Uncensored · waiting for an mcp client on stdin/);
   assert.deepEqual(r.files, []);
   r = await cli(['mcp'], {});
   assert.equal(r.prompted, false);
   assert.equal(r.answer.isError, true);
   assert.match(r.answer.content[0].text, /^no key · /);
   let stderr = '';
-  assert.equal(await run(['mcp', '--model', 'nope'], { env: { HOME: tmpHome(), QUOTUM_API_KEY: KEY }, stdout: { write() {} }, stderr: { write: s => (stderr += s) } }), 2);
+  assert.equal(await run(['mcp', '--model', 'nope'], { env: { HOME: tmpHome(), QUOTUM_API_KEY: KEY, LLM_KEY_BASE: BASE }, stdout: { write() {} }, stderr: { write: s => (stderr += s) } }), 2);
   assert.match(stderr, /invalid-client-option/);
+});
+
+test('a seat key works in the mcp server, a cut key does not', async () => {
+  const ask = async key => {
+    const g = gateway(), input = new PassThrough(), output = new PassThrough(), lines = [];
+    output.on('data', d => lines.push(String(d)));
+    const done = mcp({ base: BASE, key, model: MAIN, input, output, fetch: g.fetch });
+    input.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ask', arguments: { question: 'hi' } } }) + '\n');
+    for (let i = 0; i < 50 && !lines.length; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    input.end(); await done;
+    return { sent: g.seen.length, result: JSON.parse(lines[0]).result };
+  };
+  const seat = await ask('VENICE_INFERENCE_KEY_FAKEtest0123456789abcdefFAKEtest');
+  assert.equal(seat.sent, 1);
+  assert.match(seat.result.content[0].text, /answer from/);
+  const cut = await ask('VENICE_INF');
+  assert.equal(cut.sent, 0);
+  assert.equal(cut.result.isError, true);
 });

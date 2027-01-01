@@ -7,8 +7,9 @@ import { PassThrough } from 'node:stream';
 import { run, MODEL } from '../lib/main.mjs';
 import { KEY, tmpHome, listFiles } from './helpers.mjs';
 
+const old = '.local/share/opencode/auth.json';   // where llm-key up to 0.6.1 saved the key
 const files = {
-  opencode: ['.config/opencode/opencode.json', '.local/share/opencode/auth.json'],
+  opencode: ['.config/opencode/opencode.json', '.local/share/opencode/quotum.key'],
   hermes: ['.hermes/config.yaml', '.hermes/.env'],
   aider: ['.aider.conf.yml'],
   continue: ['.continue/config.yaml'],
@@ -84,6 +85,43 @@ for (const [name, args, tty] of [['key set', ['key', 'set', '--opencode'], true]
     assert.equal(r.calls[0].headers.authorization, `Bearer ${KEY}`);
   });
 }
+
+test('after login the saved key works: swarm, test, status and spend do not ask, setup commands take enter', async () => {
+  const saved = 'qf_SAVEDkey_0123456789abcdef', env = { QUOTUM_API_KEY: '' };
+  for (const [file, text] of [[files.opencode[1], saved], [old, JSON.stringify({ quotum: { type: 'api', key: saved } })], [files.hermes[1], `QUOTUM_API_KEY=${saved}\n`]]) {
+    const home = tmpHome();
+    fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true });
+    fs.writeFileSync(path.join(home, file), text);
+    for (const [args, prompts] of [[['swarm', 'q'], 0], [['test'], 0], [['status'], 0], [['spend'], 0], [['--subagent', '--dry-run'], 1], [['key', 'set', '--aider', '--dry-run'], 1]]) {
+      const r = await invoke(args, { home, env });
+      assert.equal(r.code, 0, args.join(' ') + r.stderr);
+      assert.equal(r.prompts, prompts, args.join(' '));
+      assert.ok(r.calls.length && r.calls.every((c) => c.headers.authorization === `Bearer ${saved}`));
+      assert.ok(!(r.stdout + r.stderr).includes(saved));
+    }
+    const other = await invoke(['key', 'set', '--aider', '--dry-run'], { home, env, prompt: KEY });
+    assert.equal(other.calls[0].headers.authorization, `Bearer ${KEY}`);
+    for (const [typed, stdin, code, calls] of [['enter', pasted('', true), 0, 1], ['ctrl-c', pasted('\x03', true), 1, 0], ['ctrl-d', pasted('\x04', true), 1, 0], ['no terminal', new PassThrough().end(), 0, 1]]) {
+      const r = await invoke(['key', 'set', '--aider', '--dry-run'], { home, env, stdin });
+      assert.deepEqual([r.code, r.calls.length], [code, calls], typed);
+    }
+  }
+});
+
+test('two saved keys: the one in use is named, key set --hermes offers the hermes one', async () => {
+  const home = tmpHome(), env = { QUOTUM_API_KEY: '' }, a = 'qf_OPENcode_0123456789abcdef', b = 'qk_HERMESkey_0123456789abfedc';
+  for (const [file, text] of [[files.opencode[1], a], [old, JSON.stringify({ quotum: { type: 'api', key: 'qf_STALEkey_0123456789abcdef' } })], [files.hermes[1], `QUOTUM_API_KEY=${b}\n`]]) {
+    fs.mkdirSync(path.dirname(path.join(home, file)), { recursive: true });
+    fs.writeFileSync(path.join(home, file), text);
+  }
+  for (const [args, key, from] of [[['spend'], a, 'opencode'], [['key', 'set', '--hermes', '--dry-run'], b, 'hermes'], [['key', 'set', '--all', '--dry-run'], a, 'opencode']]) {
+    const r = await invoke(args, { home, env });
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(r.calls[0].headers.authorization, `Bearer ${key}`);
+    assert.match(r.stderr, new RegExp(`two saved keys .* the ${from} one is used`));
+    assert.ok(![a, b].some((k) => (r.stdout + r.stderr).includes(k)));
+  }
+});
 
 test('key set dry run preserves files and writes keep backups', async () => {
   const home = tmpHome();

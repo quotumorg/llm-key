@@ -17,10 +17,11 @@ async function mocked(fn, handler) {
 const options = () => ({ home: tmpHome(), base: 'http://127.0.0.1:9/v1' });
 
 test('swarm defaults to three parallel requests with usage, auth, redaction and no writes', async () => {
+  const KEY = 'qk_FAKEtestKEY_0123456789abcdef';
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
   await mocked(async (seen) => {
-    const opts = options();
+    const opts = { ...options(), env: { QUOTUM_API_KEY: KEY } };
     const r = await cli(['swarm', 'question'], opts);
     assert.equal(r.code, 0, r.stderr);
     assert.equal(seen.length, 3);
@@ -40,6 +41,22 @@ test('swarm defaults to three parallel requests with usage, auth, redaction and 
     if (seen.length === 3) release();
     await gate;
     return Response.json({ choices: [{ message: { content: `answer ${KEY}` } }], usage: { prompt_tokens: 7, completion_tokens: 3 } });
+  });
+});
+
+test('swarm on a free key asks one model at a time, so the one-call limit fails none of them', async () => {
+  let open = 0;
+  await mocked(async (seen) => {
+    const r = await cli(['swarm', 'question'], options());
+    assert.equal(r.code, 0, r.stderr);
+    assert.deepEqual(seen.map((r) => r.model), MODELS.slice(0, 3).map((m) => m.id));
+    assert.doesNotMatch(r.stdout, /fail · /);
+  }, async () => {
+    if (open) return Response.json({ error: { code: 'free-busy' } }, { status: 429 });
+    open++;
+    await new Promise((resolve) => setImmediate(resolve));
+    open--;
+    return Response.json({ choices: [{ message: { content: 'answer' } }] });
   });
 });
 

@@ -24,21 +24,15 @@ async function invoke(args, { home = tmpHome(), env = {}, status = 200, prompt, 
   } finally { globalThis.fetch = previous; }
 }
 
-test('free prints only live sign-in methods without a key, request or writes', async () => {
+test('free names every way to sign in without a key, request or writes', async () => {
   const r = await invoke(['free'], { env: { QUOTUM_API_KEY: '' } });
   assert.equal(r.code, 0);
   assert.match(r.stdout, /https:\/\/app.quotum.org\/free/);
-  assert.match(r.stdout, /sign in with discord/);
+  assert.match(r.stdout, /sign in with google, discord, github, email or a wallet, then copy your free qf_ key/);
   assert.match(r.stdout, /qf_/);
-  assert.doesNotMatch(r.stdout, /github|wallet|robinhood/i);
   assert.equal(r.prompts, 0);
   assert.equal(r.calls.length, 0);
   assert.deepEqual(listFiles(r.home), []);
-  const { SIGNIN } = await import('../lib/main.mjs');
-  assert.deepEqual(SIGNIN.filter((m) => m.live).map((m) => m.name), ['discord']);
-  assert.equal(SIGNIN.filter((m) => !m.live).length, 2);
-  assert.match(SIGNIN.find((m) => /github/i.test(m.name)).name, /6 months/);
-  assert.match(SIGNIN.find((m) => /wallet/i.test(m.name)).name, /robinhood chain history/);
 });
 
 for (const [platform, bin] of [['darwin', 'open'], ['linux', 'xdg-open']]) {

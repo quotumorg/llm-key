@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import { once } from 'node:events';
 import { startAdapter } from '../lib/serve.mjs';
 import { MODELS } from '../lib/models.mjs';
@@ -39,6 +40,40 @@ test('adapter requires token, ignores query strings, handles count tokens, model
   assert.equal((await list.json()).data[0].id, models.main);
   assert.equal((await fetch(`${adapter.url}/missing`, { headers: { 'x-api-key': token } })).status, 404);
   assert.equal((await post(`${adapter.url}/v1/messages`, {}, 'wrong')).status, 401);
+});
+
+test('adapter asks again with the same id after a lost answer and with a new one after a delivered answer', async t => {
+  const ids = [], frame = x => `data: ${JSON.stringify(x)}\n\n`, words = frame({ choices: [{ delta: { content: 'hi' } }] });
+  const adapter = await fixture(t, (req, res) => {
+    ids.push(req.headers['idempotency-key']);
+    if (ids.length === 1) { res.write(words); setTimeout(() => res.destroy(), 20); return; }
+    if (ids.length === 2) { res.writeHead(200, { 'idempotent-replayed': 'true', 'content-type': 'application/json' }); res.end(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'stop' }], duplicate_response: true })); return; }
+    res.end(words + frame({ choices: [{ delta: {}, finish_reason: 'stop' }] }) + (ids.length === 3 ? '' : 'data: [DONE]\n\n'));
+  });
+  const ask = (text = 'a') => post(`${adapter.url}/v1/messages`, { stream: true, messages: [{ role: 'user', content: text }] });
+  assert.match(await (await ask()).text(), /event: error/);
+  const replay = await ask();
+  assert.equal(replay.status, 400);
+  assert.match(await replay.text(), /counts as a new call/);
+  assert.equal(ids[1], ids[0], 'a repeat by the client keeps the id');
+  const done = await (await ask()).text();
+  assert.match(done, /message_stop/);
+  assert.doesNotMatch(done, /event: error/, 'an answer with its finish reason is whole without [DONE]');
+  assert.match(await (await ask()).text(), /message_stop/);
+  await (await ask('b')).text();
+  assert.equal(new Set(ids.slice(1)).size, 4);
+});
+
+test('adapter answers a request path that is not a url and keeps running', { timeout: 3000 }, async t => {
+  const adapter = await fixture(t, (req, res) => res.end(JSON.stringify(completion)));
+  for (const target of ['//', '/\\', 'http://[', '//[']) for (const [headers, status] of [[{}, 401], [{ 'x-api-key': token }, 404]]) {
+    const socket = net.connect(adapter.port, '127.0.0.1');
+    socket.end(`GET ${target} HTTP/1.1\r\nhost: 127.0.0.1\r\nconnection: close\r\n${Object.entries(headers).map(([k, v]) => `${k}: ${v}\r\n`).join('')}\r\n`);
+    let text = '';
+    for await (const chunk of socket) text += chunk;
+    assert.match(text, new RegExp(`^HTTP/1\\.1 ${status} `), target);
+  }
+  assert.equal((await post(`${adapter.url}/v1/messages`, { messages: [] })).status, 200);
 });
 
 for (const route of ['messages', 'responses']) {
@@ -89,6 +124,24 @@ for (const route of ['messages', 'responses']) {
     assert.equal(body.error.type, 'rate_limit_error');
     assert.match(body.error.message, /officina-busy/);
     assert.ok(!JSON.stringify(body).includes(KEY));
+  });
+
+  for (const [how, tail, expected] of [
+    ['with an error frame', 'data: {"error":{"code":"provider-failure"},"usage":{"prompt_tokens":3,"completion_tokens":1}}\n\n', /provider-failure/],
+    ['without [DONE]', '', /upstream-error/],
+  ]) test(`adapter ${route} reports a stream cut off ${how} as an error, not as a finished answer`, async t => {
+    const adapter = await fixture(t, (req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.write('data: {"id":"chatcmpl-test","choices":[{"delta":{"content":"half an ans"}}]}\n\n');
+      res.end(tail);
+    });
+    const text = await (await post(`${adapter.url}/v1/${route}`, { model: 'client-model', input: 'hi', messages: [], stream: true })).text();
+    assert.match(text, /half an ans/);
+    assert.doesNotMatch(text, /message_stop|end_turn|response\.completed/);
+    const last = text.trim().split('\n\n').at(-1);
+    assert.match(last, /^event: error\ndata: /);
+    assert.match(last, expected);
+    assert.match(last, /send the message again/);
   });
 }
 
@@ -150,6 +203,17 @@ test('adapter tags upstream requests with the llm-key client name', async t => {
     assert.match(request.ua, /^llm-key\/\d+\.\d+\.\d+$/);
     assert.equal(request.title, 'llm-key claude');
   }
+});
+
+test('the effort of a claude or codex session goes on, an open adapter leaves it to the model', async t => {
+  const seen = [], upstream = await server((req, res, body) => { seen.push(JSON.parse(body).reasoning_effort); res.end(JSON.stringify(completion)); });
+  t.after(() => upstream.close());
+  for (const client of ['claude', 'relay', 'codex', 'serve']) {
+    const adapter = await startAdapter({ base: upstream.base, key: KEY, token, models, client });
+    await post(`${adapter.url}/v1/${client === 'codex' ? 'responses' : 'messages'}`, { messages: [{ role: 'user', content: 'hi' }], input: 'hi', output_config: { effort: 'high' }, reasoning: { effort: 'max' } });
+    await adapter.close();
+  }
+  assert.deepEqual(seen, ['high', 'high', 'max', undefined]);
 });
 
 test('adapter passes the upstream retry-after on errors to both clients', async t => {

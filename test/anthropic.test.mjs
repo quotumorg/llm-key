@@ -13,6 +13,12 @@ test('anthropic system blocks, model mapping and request options', () => {
   assert.equal(toChat({ model: MODELS[2].id }, models).model, MODELS[2].id);
 });
 
+test('anthropic effort goes on for a model that has levels, an unknown word or another model gets none', () => {
+  const level = (effort, model) => toChat({ model, messages: [], output_config: { effort } }, models);
+  assert.deepEqual(['none', 'low', 'medium', 'high', 'xhigh', 'max'].map(effort => level(effort).reasoning_effort), ['none', 'low', 'medium', 'high', 'xhigh', 'max']);
+  for (const chat of [level('ultra'), level(undefined), toChat({ messages: [] }, models), level('high', MODELS[1].id), level('high', 'claude-haiku')]) assert.ok(!('reasoning_effort' in chat));
+});
+
 test('anthropic tool use and error results precede the rest of the user turn', () => {
   const chat = toChat({ messages: [
     { role: 'assistant', content: [{ type: 'thinking', thinking: 'private' }, { type: 'redacted_thinking', data: 'private' }, { type: 'text', text: 'checking' }, { type: 'tool_use', id: 'call_1', name: 'read', input: { path: 'a' } }] },
@@ -25,9 +31,36 @@ test('anthropic tool use and error results precede the rest of the user turn', (
   assert.deepEqual(back.content, [{ type: 'tool_use', id: 'call_1', name: 'read', input: { path: 'a' } }]);
 });
 
-test('anthropic images become a text note, the gateway takes text parts only', () => {
-  const note = '[image left out · the model reads text only]';
+test('anthropic images go to a model that sees them: the last four, pictures of a tool result in the next message', () => {
+  const image = (data, media_type = 'image/png') => ({ type: 'image', source: { type: 'base64', media_type, data } });
+  const url = (data, type = 'png') => ({ type: 'image_url', image_url: { url: `data:image/${type};base64,${data}` } });
   const chat = toChat({ messages: [
+    { role: 'user', content: [{ type: 'text', text: 'look' }, image('one'), image('two')] },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'read', input: { path: 'a.png' } }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [image('three', 'image/jpeg')] }, { type: 'text', text: 'and' }] },
+    { role: 'user', content: [image('four'), image('five'), image('six', 'image/tiff')] },
+  ] }, models);
+  assert.deepEqual(chat.messages[0], { role: 'user', content: [{ type: 'text', text: 'look' }, { type: 'text', text: '[image left out · only the last four go to the model]' }, url('two')] });
+  assert.deepEqual(chat.messages.slice(2), [
+    { role: 'tool', tool_call_id: 't1', content: '[the image is in the next message]' },
+    { role: 'user', content: [url('three', 'jpeg'), { type: 'text', text: 'and' }] },
+    { role: 'user', content: [url('four'), url('five'), { type: 'text', text: '[image left out · not a png, jpeg, webp or gif under 3.7 mb]' }] },
+  ]);
+});
+
+test('an id that the talk already has, or none, gets a new one', () => {
+  const call = id => ({ id, function: { name: 'read', arguments: '{}' } });
+  const chat = toChat({ messages: [{ role: 'assistant', content: [{ type: 'tool_use', id: 'call_0', name: 'read', input: {} }] }] }, models);
+  const ids = fromChat({ choices: [{ message: { tool_calls: [call('call_0'), call('call_1'), call(), call()] } }] }, 'x', chat).content.map(p => p.id);
+  assert.match(ids[0], /^call_0_[0-9a-f]{12}$/);
+  assert.equal(ids[1], 'call_1');
+  assert.equal(new Set(ids).size, 4);
+  for (const id of ids) assert.match(id, /^[\w-]+$/);
+});
+
+test('anthropic images become a text note for a model that reads text only', () => {
+  const note = '[image left out · the model reads text only]';
+  const chat = toChat({ model: MODELS[1].id, messages: [
     { role: 'user', content: [{ type: 'text', text: 'look' }, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'abc' } }, { type: 'image', source: { type: 'url', url: 'https://example.invalid/a.png' } }] },
     { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'read', input: { path: 'a.png' } }] },
     { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'abc' } }] }] },
@@ -74,7 +107,7 @@ test('anthropic text stream starts once, streams immediately and ends with usage
   assert.equal(first[0].data.message.model, 'claude-test');
   const events = [...first, ...stream.push(chunk({ content: 'lo' }, 'stop')), ...stream.push({ choices: [], usage: { prompt_tokens: 3, completion_tokens: 2 } }), ...stream.end()];
   assert.deepEqual(events.map(e => e.event), ['message_start', 'content_block_start', 'content_block_delta', 'content_block_delta', 'content_block_stop', 'message_delta', 'message_stop']);
-  assert.deepEqual(events.at(-2).data, { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 2 } });
+  assert.deepEqual(events.at(-2).data, { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { input_tokens: 3, output_tokens: 2 } });
   assert.deepEqual(stream.end(), []);
 });
 

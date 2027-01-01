@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from '../lib/main.mjs';
-import { KEY, tmpHome, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, listFiles, server, cli } from './helpers.mjs';
 
 async function invoke(args, { headers = {}, clock = '2026-12-18T17:00:00Z', fail = false, env = {}, handler } = {}) {
   const home = tmpHome();
@@ -45,6 +45,23 @@ for (const opts of [{}, { fail: true }, { headers: { 'x-quota-remaining-usd': 'b
     assert.equal(r.stdout, 'quotum · quota n/a · quota n/a · bell in 3h\n');
   });
 }
+test('status reads the free tokens from the token headers the gateway sends', async () => {
+  const r = await invoke(['status'], { headers: { 'x-ratelimit-limit-tokens': '20000000', 'x-ratelimit-remaining-tokens': '19916000', 'x-ratelimit-reset-tokens': '5400s' } });
+  assert.equal(r.stdout, 'quotum · quota n/a · 19916k free tokens · bell in 3h\n');
+});
+test('status reads the balance of an account key from /usage', async () => {
+  const seen = [], key = 'qk_FAKEtestKEY_0123456789abcdef';
+  const s = await server((req, res) => {
+    seen.push([req.method, req.url, req.headers.authorization]);
+    res.writeHead(200, { 'content-type': 'application/json', 'x-ratelimit-limit-tokens': '0', 'x-ratelimit-remaining-tokens': '0', 'x-ratelimit-reset-tokens': '0s' });
+    res.end(JSON.stringify(req.url === '/v1/usage' ? { sources: [{ kind: 'seat', leftUsd: 9 }, { kind: 'project', balanceUsd: 0.29 }] } : {}));
+  });
+  try {
+    const r = await cli(['status'], { home: tmpHome(), base: s.base, env: { QUOTUM_API_KEY: key } });
+    assert.match(r.stdout, /^quotum · \$0\.29 left · quota n\/a · bell in /);
+    assert.deepEqual(seen, [['POST', '/v1/chat/completions', `Bearer ${key}`], ['GET', '/v1/usage', `Bearer ${key}`]]);
+  } finally { await s.close(); }
+});
 test('status missing key exits 2', async () => {
   const r = await invoke(['status'], { env: { QUOTUM_API_KEY: '' } });
   assert.equal(r.code, 2);

@@ -1,12 +1,14 @@
 {
   "name": "llm-key",
-  "version": "0.6.1",
+  "version": "1.0.0",
+  "mcpName": "io.github.quotumorg/llm-key",
   "description": "deepseek v4.1 flash 1214 in claude code, codex, opencode and hermes, one command",
   "keywords": [
     "claude-code",
     "codex",
     "anthropic",
     "cursor",
+    "mcp",
     "opencode",
     "hermes",
     "hermes-agent",
@@ -35,8 +37,10 @@
   "files": [
     "bin",
     "lib/*.mjs",
+    "term/*.ts",
+    "term/*.json",
+    "term/OFL.txt",
     "README.md",
-    "README.zh-CN.md",
     "LICENSE",
     "CHANGELOG.md"
   ],
