@@ -1,7 +1,10 @@
 # changelog
 
-## 1.0.0
+## 1.0.1
 
+- 1.0.0 was a tag on github only and never reached npm. this is the same version with the windows lines below, so everything new since 0.6.2 is listed here.
+- windows: the terminal asks before it reads or changes a file that holds keys, also when the path is written with backslashes. in 1.0.0 it did not.
+- windows: the questions before a delete, a copy or a write outside the folder know the powershell names too, such as `Remove-Item` and `Copy-Item`.
 - `llm-key relay` starts your own claude code. when its plan limit is used up, the same session goes on with deepseek, and your first message after the reset goes back to claude. both moments are also written inside claude code, under the message.
 - `llm-key code` opens Veredus, a terminal of our own, built on pi: drop a photo in, `ctrl+y` lists code to copy, a number answers a question, `/swarm` asks all three models, `/fresh` starts a clean talk with what matters of this one, a question before a push, a hard reset or a delete outside the folder.
 - keys are hidden in the terminal: the model, the screen and the saved talk get a name like `HIDDEN_api_key_0a1b2c`, the real key goes back in only in the command or file that needs it, and a command that would take it out of your computer always asks.

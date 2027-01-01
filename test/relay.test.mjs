@@ -5,7 +5,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { run } from '../lib/main.mjs';
 import { readArgs, planLimit, clock, GO_ON } from '../lib/relay.mjs';
-import { KEY, tmpHome, server } from './helpers.mjs';
+import { KEY, tmpHome, server, program, WINDOWS } from './helpers.mjs';
 
 const MAIN = 'officina-deepseek-v4-1-flash-1214-uncensored', ID = '11111111-2222-3333-4444-555555555555', START = Date.parse('2026-12-28T09:00:00Z');
 const LIMIT = "You've hit your 5-hour limit · resets 5:06pm (Asia/Bangkok)";
@@ -14,7 +14,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // a stand-in for claude code: every start runs one step, a step posts hook events like the real client does
 async function invoke(args, steps, options = {}) {
   const home = tmpHome(), bin = tmpHome(), transcript = path.join(home, 'session.jsonl'), starts = [], signals = new EventEmitter();
-  if (options.claude !== false) fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\n', { mode: 0o700 });
+  if (options.claude !== false) fs.writeFileSync(path.join(bin, program('claude')), '#!/bin/sh\n', { mode: 0o700 });
   const time = { now: START };
   let stdout = '', stderr = '';
   const upstream = await server((req, res, body) => {
@@ -68,7 +68,7 @@ test('without a limit relay is plain claude with its own login, arguments and ex
   const { argv, opts, file, mode } = r.starts[0];
   assert.deepEqual(argv, ['--model', 'opus', '--add-dir', '../a', '../b', '--settings', file, '--', 'fix it']);
   assert.equal(opts.stdio, 'inherit');
-  assert.equal(mode, 0o600);
+  if (!WINDOWS) assert.equal(mode, 0o600);
   assert.deepEqual([opts.env.OWN, opts.env.ANTHROPIC_API_KEY, opts.env.ANTHROPIC_BASE_URL, opts.env.QUOTUM_API_KEY], ['kept', 'own-key', 'https://own.example', undefined]);
   assert.match(r.stderr, /^relay · claude code as usual · when your plan limit is used up, this session goes on with deepseek v4.1 flash 1214 uncensored via quotum\n$/);
 });
@@ -269,7 +269,7 @@ test('a bad key stops relay, a busy model does not', async () => {
   assert.match(busy.stderr, /^note · the free models are busy right now/);
   const none = await invoke(['relay'], [], { claude: false });
   assert.equal(none.code, 2);
-  assert.match(none.stderr, /claude code not found/);
+  assert.match(none.stderr, /claude(\.exe| code) not found/);
 });
 
 test('arguments of claude are split into options with their values and the task', () => {

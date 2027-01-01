@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { run } from '../lib/main.mjs';
-import { KEY, tmpHome, server, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, server, listFiles, onlyOwner, WINDOWS, HERMES } from './helpers.mjs';
 
 const device = {
   device_code: 'private-device', user_code: 'ABCD-EFGH',
@@ -51,7 +51,7 @@ test('login polls until approved and saves both default configs', async () => {
   assert.ok(r.stdout.includes(`logged in · key expires ${new Date(success[1].expires).toLocaleString()} · 2 models`));
   const read = file => fs.readFileSync(path.join(r.home, file), 'utf8');
   assert.equal(read('.local/share/opencode/quotum.key'), KEY);
-  assert.ok(read('.hermes/.env').includes('QUOTUM_API_KEY=' + KEY));
+  assert.ok(read(`${HERMES}/.env`).includes('QUOTUM_API_KEY=' + KEY));
 });
 
 test('login slow-down persists and --no-save leaves home empty', async () => {
@@ -159,7 +159,8 @@ test('login ctrl-c exits 130 without further output', { timeout: 3000 }, async t
       child.kill('SIGINT');
     }
   });
-  assert.deepEqual(await closed, [130, null]);
+  // windows has no signals, kill ends the process at once there
+  assert.deepEqual(await closed, WINDOWS ? [null, 'SIGINT'] : [130, null]);
   assert.equal(stdout, before);
   assert.equal(stderr, '');
 });
@@ -179,10 +180,10 @@ test('the first start signs in by itself: enter opens the page, the key is kept,
   assert.deepEqual([r.asked.length, r.opened, r.calls.length], [1, [device.verification_uri], 3]);
   assert.match(r.asked[0], /press enter to sign in for a free one, or paste yours/);
   assert.equal(fs.readFileSync(r.file, 'utf8'), `${KEY}\n`);
-  if (process.platform !== 'win32') assert.equal(fs.statSync(r.file).mode & 0o777, 0o600);
+  onlyOwner(r.file);
   assert.deepEqual(listFiles(r.home).filter((f) => !f.includes('.llm-key')), []);
-  assert.match(r.stderr, /signed in · the key is kept in ~\/\.llm-key\/key/);
-  assert.equal(r.stderr.match(/claude code not found/g)?.length, 2);
+  assert.match(r.stderr, /signed in · the key is kept in ~[\\/]\.llm-key[\\/]key/);
+  assert.equal(r.stderr.match(/claude(\.exe| code) not found/g)?.length, 2);
   assert.ok(!r.stderr.includes(KEY));
 });
 

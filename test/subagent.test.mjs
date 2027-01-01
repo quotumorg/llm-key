@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { tmpHome, okServer, cli, listFiles, KEY } from './helpers.mjs';
+import { tmpHome, okServer, cli, listFiles, KEY, HERMES } from './helpers.mjs';
 import { MODEL } from '../lib/main.mjs';
 
 let s;
@@ -12,7 +12,7 @@ after(async () => { await s.close(); });
 const tip = 'tip: send subagents to it · opencode: llm-key --subagent · hermes: delegation.model in ~/.hermes/config.yaml';
 const fast = { mode: 'subagent', model: `quotum/${MODEL}`, description: 'routine delegated work: search, edits, tests, summaries' };
 const oc = '.config/opencode/opencode.json';
-const hermes = '.hermes/config.yaml';
+const hermes = `${HERMES}/config.yaml`;
 const snapshot = (home) => listFiles(home).map((file) => [file, fs.readFileSync(file, 'utf8')]);
 
 function seed(home, file, text) {

@@ -2,9 +2,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
+import assert from 'node:assert/strict';
 import { run } from '../lib/main.mjs';
 
 export const KEY = 'qf_FAKEtestKEY_0123456789abcdef';
+
+export const WINDOWS = process.platform === 'win32';
+export const program = (name) => WINDOWS ? `${name}.exe` : name;
+export const HERMES = WINDOWS ? 'AppData/Local/hermes' : '.hermes';
+export const slashes = (file) => file.split(path.sep).join('/');
+// windows has no file modes, a folder of the user is closed to the others there
+export const onlyOwner = (file) => WINDOWS || assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 
 export function tmpHome() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'llm-key-test-'));

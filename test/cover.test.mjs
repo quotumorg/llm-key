@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createCover, createLook, owners } from '../lib/cover.mjs';
+import { onlyOwner } from './helpers.mjs';
 
 const cover = (o = {}) => createCover({ home: '/Users/annlee', host: 'anns-macbook.local', names: ['Ann Lee-Müller', 'ann@lee.example', 'leeworks'], words: ['Project Otter'], ...o });
 const hex = (n) => 'a1b2c3d4e5f60718'.repeat(8).slice(0, n);
@@ -65,7 +66,7 @@ test('the private look is kept: on, off and the words of the person survive a re
     assert.equal(a.line('Ann Lee, Otter'), '░░░ ░░░, Otter');
     assert.match(a.run('Otter'), /1 entry/);
     assert.equal(a.line('Ann Lee, Otter'), '░░░ ░░░, ░░░░░');
-    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    onlyOwner(file);
     const b = start();
     assert.deepEqual([b.on, b.words, b.line('otter')], [true, ['Otter'], '░░░░░']);
     assert.match(b.run('otter'), /1 entry/);

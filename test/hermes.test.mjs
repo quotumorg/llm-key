@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { KEY, tmpHome, okServer, cli, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, okServer, cli, listFiles, slashes, onlyOwner, HERMES } from './helpers.mjs';
 import { MODEL } from '../lib/main.mjs';
 import { MODELS } from '../lib/models.mjs';
 import { planHermes } from '../lib/hermes.mjs';
@@ -12,7 +12,7 @@ before(async () => { s = await okServer(); });
 after(async () => { await s.close(); });
 
 function seed(home, files) {
-  const dir = path.join(home, '.hermes');
+  const dir = path.join(home, HERMES);
   fs.mkdirSync(dir, { recursive: true });
   for (const [n, c] of Object.entries(files)) fs.writeFileSync(path.join(dir, n), c);
   return dir;
@@ -141,7 +141,7 @@ test('.env replace keeps other lines byte for byte, 0600, backup', async () => {
   const dir = seed(home, { '.env': src });
   await cli([], { home, base: s.base });
   assert.equal(read(dir, '.env'), `# keys\nOPENROUTER_API_KEY=abc\r\nQUOTUM_API_KEY=${KEY}\nEXTRA= spaced  \n`);
-  assert.equal(fs.statSync(path.join(dir, '.env')).mode & 0o777, 0o600);
+  onlyOwner(path.join(dir, '.env'));
   assert.equal(read(dir, '.env.bak'), src);
 });
 
@@ -164,10 +164,10 @@ test('no harness present writes both and says so', async () => {
   const home = tmpHome();
   const r = await cli([], { home, base: s.base });
   assert.match(r.stdout, /opencode not found/); assert.match(r.stdout, /hermes not found/);
-  assert.deepEqual(listFiles(home).map((f) => path.relative(home, f)), [
-    '.config/opencode/opencode.json', '.hermes/.env', '.hermes/config.yaml', '.local/share/opencode/quotum.key',
-  ]);
-  assert.equal(fs.statSync(path.join(home, '.local/share/opencode/quotum.key')).mode & 0o777, 0o600);
+  assert.deepEqual(listFiles(home).map((f) => slashes(path.relative(home, f))).sort(), [
+    '.config/opencode/opencode.json', `${HERMES}/.env`, `${HERMES}/config.yaml`, '.local/share/opencode/quotum.key',
+  ].sort());
+  onlyOwner(path.join(home, '.local/share/opencode/quotum.key'));
   assert.ok(!r.stdout.includes(KEY));
 });
 

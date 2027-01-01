@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { run } from '../lib/main.mjs';
-import { KEY, tmpHome, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, listFiles, WINDOWS } from './helpers.mjs';
 
 async function invoke(args, { home = tmpHome(), env = {}, status = 200, prompt, platform } = {}) {
   let stdout = '', stderr = '', prompts = 0;
@@ -36,7 +36,7 @@ test('free names every way to sign in without a key, request or writes', async (
 });
 
 for (const [platform, bin] of [['darwin', 'open'], ['linux', 'xdg-open']]) {
-  test(`free opens only with --open using a ${bin} PATH stub`, async () => {
+  test(`free opens only with --open using a ${bin} PATH stub`, { skip: WINDOWS && 'the stand-in is a shell script' }, async () => {
     const home = tmpHome();
     const log = path.join(home, 'opened.json');
     fs.writeFileSync(path.join(home, bin), `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)));\n`, { mode: 0o755 });

@@ -6,7 +6,7 @@ import { PassThrough } from 'node:stream';
 import { mcp } from '../lib/mcp.mjs';
 import { startAdapter } from '../lib/serve.mjs';
 import { MODELS } from '../lib/models.mjs';
-import { cli, server, tmpHome } from './helpers.mjs';
+import { cli, server, tmpHome, WINDOWS } from './helpers.mjs';
 
 const KEY = 'qk_FAKEtestKEY_0123456789abcdef';
 const env = { QUOTUM_API_KEY: KEY };
@@ -43,7 +43,7 @@ test('a dry run does not use up the install that follows it', async (t) => {
   assert.ok(fs.existsSync(path.join(home, '.config', 'opencode', 'opencode.json')));
 });
 
-test('doctor, claude and codex start one after the other', async (t) => {
+test('doctor, claude and codex start one after the other', { skip: WINDOWS && 'the stand-in is a shell script' }, async (t) => {
   const base = await gateway(t), home = tmpHome(), PATH = clients(home);
   for (const command of ['doctor', 'claude', 'codex', 'claude']) {
     const r = await cli([command], { home, base, env: { ...env, PATH } });

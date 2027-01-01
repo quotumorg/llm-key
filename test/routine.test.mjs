@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { run } from '../lib/main.mjs';
-import { KEY, tmpHome, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, listFiles, WINDOWS } from './helpers.mjs';
 
 async function invoke(args, { headers = {}, clock = '2026-12-18T17:00:00Z', fail = false, env = {}, handler } = {}) {
   const home = tmpHome();
@@ -36,7 +36,7 @@ test('routine missing hermes prints command and exits 2', async () => {
   assert.equal(r.stdout, "hermes cron create 'daily' 'hi'\n");
 });
 for (const exit of [0, 7]) {
-  test(`routine PATH stub receives literal args and handles exit ${exit}`, async () => {
+  test(`routine PATH stub receives literal args and handles exit ${exit}`, { skip: WINDOWS && 'the stand-in is a shell script' }, async () => {
     const dir = tmpHome();
     const log = path.join(dir, 'args.json');
     fs.writeFileSync(path.join(dir, 'hermes'), `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2))); process.exit(${exit});\n`, { mode: 0o700 });

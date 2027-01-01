@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { KEY, tmpHome, okServer, cli } from './helpers.mjs';
+import { KEY, tmpHome, okServer, cli, onlyOwner, HERMES } from './helpers.mjs';
 import { MODEL } from '../lib/main.mjs';
 import { MODELS } from '../lib/models.mjs';
 import { stripJsonComments } from '../lib/opencode.mjs';
@@ -45,7 +45,7 @@ test('merge keeps unrelated keys, keeps existing model, writes .bak, the key goe
   const auth = JSON.parse(fs.readFileSync(authPath(home), 'utf8'));
   assert.deepEqual(auth, { openai: { type: 'api', key: 'other' } });
   assert.match(r.stdout, /run `opencode auth logout quotum` once/);
-  assert.equal(fs.statSync(authPath(home)).mode & 0o777, 0o600);
+  onlyOwner(authPath(home));
   assert.ok(fs.existsSync(authPath(home) + '.bak'));
   assert.match(r.stdout, /opencode · wrote /);
   assert.match(r.stdout, new RegExp(`run: opencode   \\(model quotum/${MODEL}\\)`));
@@ -121,7 +121,7 @@ test('a folder or a broken file in place of a config ends in exit 1, the other t
     assert.equal(r.code, 1);
     assert.match(r.stderr, message);
     assert.ok(!r.stdout.includes('run: '));
-    assert.ok(fs.readFileSync(path.join(home, '.hermes/.env'), 'utf8').includes(KEY));
+    assert.ok(fs.readFileSync(path.join(home, HERMES, '.env'), 'utf8').includes(KEY));
   }
 });
 
@@ -215,7 +215,7 @@ test('the config leads to the key in a file of its own, a new key reaches it, au
   assert.equal(JSON.parse(text).provider.quotum.options.apiKey, '{file:~/.local/share/opencode/quotum.key}');
   assert.ok(!text.includes(KEY));
   assert.equal(fs.readFileSync(keyPath(home), 'utf8'), KEY);
-  assert.equal(fs.statSync(keyPath(home)).mode & 0o777, 0o600);
+  onlyOwner(keyPath(home));
   assert.ok(!fs.existsSync(authPath(home)));
   assert.match((await cli([], { home, base: s.base })).stdout, /opencode · already set/);
   await cli([], { home, base: s.base, env: { QUOTUM_API_KEY: next } });
@@ -226,7 +226,7 @@ test('the config leads to the key in a file of its own, a new key reaches it, au
 test('a data folder outside home is named in full', async () => {
   const home = tmpHome(), xd = path.join(tmpHome(), 'xd');
   await cli([], { home, base: s.base, env: { XDG_DATA_HOME: xd } });
-  assert.equal(JSON.parse(fs.readFileSync(cfgPath(home), 'utf8')).provider.quotum.options.apiKey, `{file:${xd}/opencode/quotum.key}`);
+  assert.equal(JSON.parse(fs.readFileSync(cfgPath(home), 'utf8')).provider.quotum.options.apiKey, `{file:${path.join(xd, 'opencode/quotum.key')}}`);
   assert.equal(fs.readFileSync(path.join(xd, 'opencode/quotum.key'), 'utf8'), KEY);
 });
 

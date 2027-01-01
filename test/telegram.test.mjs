@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { KEY, tmpHome, cli, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, cli, listFiles, slashes, onlyOwner, WINDOWS } from './helpers.mjs';
 
 const read = (home, file) => fs.readFileSync(path.join(home, file), 'utf8');
 const telegramEnv = { TELEGRAM_BOT_TOKEN: 'fake-bot-token', TELEGRAM_ALLOWED_USERS: '123456' };
@@ -25,12 +25,12 @@ test('telegram --write creates profile and secret env mode 600, prints escaped u
   const written = await cli(['telegram', '--write', 'my-bot'], { home, env });
   assert.equal(written.code, 0, written.stderr);
   const dir = '.hermes/profiles/my-bot/';
-  assert.deepEqual(listFiles(home).map((f) => path.relative(home, f)), [dir + '.env', dir + 'config.yaml']);
-  assert.equal(fs.statSync(path.join(home, dir, '.env')).mode & 0o777, 0o600);
+  assert.deepEqual(listFiles(home).map((f) => slashes(path.relative(home, f))), [dir + '.env', dir + 'config.yaml']);
+  onlyOwner(path.join(home, dir, '.env'));
   assert.ok(read(home, dir + '.env').includes('TELEGRAM_BOT_TOKEN="fake\\"\\\\token"'));
   assert.ok(read(home, dir + 'config.yaml').includes('transport: chat_completions'));
   assert.match(written.stdout, /ExecStart=\/usr\/bin\/env hermes gateway run/);
-  assert.ok(written.stdout.includes(`HERMES_HOME=${home}/.hermes/profiles/my-bot`));
+  if (!WINDOWS) assert.ok(written.stdout.includes(`HERMES_HOME=${home}/.hermes/profiles/my-bot`));
   assert.ok(!written.stdout.includes(KEY));
   const again = await cli(['telegram', '--write', 'my-bot'], { home, env });
   assert.equal(again.code, 1);
@@ -53,7 +53,7 @@ test('telegram refuses missing vars, invalid profiles and multiline values witho
   }
 });
 
-test('telegram systemd unit escapes percent, quote and backslash in the profile path', async () => {
+test('telegram systemd unit escapes percent, quote and backslash in the profile path', { skip: WINDOWS && 'no such folder name on windows' }, async () => {
   const home = path.join(tmpHome(), 'quote"percent%back\\slash');
   fs.mkdirSync(home);
   const r = await cli(['telegram', '--write', 'bot', '--dry-run'], { home, env: telegramEnv });

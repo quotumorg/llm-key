@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpHome, KEY } from './helpers.mjs';
 import { planOpencode } from '../lib/opencode.mjs';
 import { planHermes } from '../lib/hermes.mjs';
@@ -26,7 +26,7 @@ test('gen-models fixture output equals committed module and contains only public
   assert.equal(fs.readFileSync(output, 'utf8'), fs.readFileSync(new URL('../lib/models.mjs', import.meta.url), 'utf8'));
   const catalog = JSON.parse(fs.readFileSync(fixture, 'utf8')).models;
   const expected = ROWS.map(([id, window, max, vision, efforts]) => ({ id, name: catalog.find((m) => m.id === id).name, uncensored: true, officina: true, window, out: max, ...(vision && { vision }), ...(efforts && { efforts }) }));
-  assert.deepEqual((await import(output)).MODELS, expected);
+  assert.deepEqual((await import(pathToFileURL(output))).MODELS, expected);
 });
 
 test('a model the gateway no longer serves is not offered', () => {

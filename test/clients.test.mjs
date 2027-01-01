@@ -5,7 +5,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { run } from '../lib/main.mjs';
 import { doctorLine } from '../lib/clients.mjs';
-import { KEY, tmpHome, server, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, server, listFiles, program, WINDOWS, HERMES } from './helpers.mjs';
 import { MODELS } from '../lib/models.mjs';
 const main = MODELS[0].id, small = MODELS[1].id;
 
@@ -17,7 +17,7 @@ function write(home, name, text, mode) {
 
 async function invoke(args, options = {}) {
   const home = options.home || tmpHome(), bin = tmpHome(), calls = [], spawns = [];
-  for (const name of options.binaries || ['claude', 'codex']) write(bin, name, '#!/bin/sh\n', 0o700);
+  for (const name of options.binaries || ['claude', 'codex']) write(bin, program(name), '#!/bin/sh\n', 0o700);
   let stdout = '', stderr = '', prompts = 0, adapterUrl;
   const signals = new EventEmitter();
   const upstream = await server((req, res, body) => {
@@ -87,7 +87,7 @@ for (const command of ['claude', 'codex']) {
   test(`${command} missing binary exits 2 without smoke or spawn`, async () => {
     const r = await invoke([command], { binaries: [] });
     assert.equal(r.code, 2);
-    assert.match(r.stderr, command === 'claude' ? /claude code not found · install: npm i -g @anthropic-ai\/claude-code/ : /codex not found · install: npm i -g @openai\/codex\b/);
+    assert.match(r.stderr, WINDOWS ? new RegExp(`${command}\\.exe not found on your path`) : command === 'claude' ? /claude code not found · install: npm i -g @anthropic-ai\/claude-code/ : /codex not found · install: npm i -g @openai\/codex\b/);
     assert.equal(r.calls.length + r.spawns.length, 0);
   });
   test(`${command} smoke failure exits 1 before adapter or spawn`, async () => {
@@ -155,7 +155,7 @@ test('saved key lookup uses opencode auth before tty prompt and never prompts a 
 
 test('saved key lookup reads fake hermes content in memory and env takes precedence', async t => {
   const home = tmpHome(), original = fs.readFileSync;
-  t.mock.method(fs, 'readFileSync', (file, ...args) => file === path.join(home, '.hermes', '.env') ? 'export QUOTUM_API_KEY="qf_in_memory_fake_key"\n' : original(file, ...args));
+  t.mock.method(fs, 'readFileSync', (file, ...args) => file === path.join(home, HERMES, '.env') ? 'export QUOTUM_API_KEY="qf_in_memory_fake_key"\n' : original(file, ...args));
   const saved = await invoke(['claude'], { home, env: { QUOTUM_API_KEY: '' } });
   assert.equal(saved.calls[0].auth, 'Bearer qf_in_memory_fake_key');
   const env = await invoke(['claude'], { home });
@@ -186,13 +186,13 @@ test('doctor clean home gives all ok and one smoke request', async () => {
 
 test('doctor diagnoses config and env urls, conflicting anthropic key and missing clients', async () => {
   const home = tmpHome();
-  for (const [file, content] of [['.config/opencode/opencode.json', '{"provider":{"quotum":{"options":{"baseURL":"https://api.quotum.org"}}}}'], ['.hermes/config.yaml', 'providers:\n  quotum:\n    api: https://api.quotum.org/v1/v1\n'], [path.join('.codex', 'config.toml'), 'base_url="https://api.quotum.org/v1/responses"'], ['.claude/settings.json', '{"env":{"ANTHROPIC_BASE_URL":"https://api.quotum.org/v1/v1"}}']]) write(home, file, content);
+  for (const [file, content] of [['.config/opencode/opencode.json', '{"provider":{"quotum":{"options":{"baseURL":"https://api.quotum.org"}}}}'], [`${HERMES}/config.yaml`, 'providers:\n  quotum:\n    api: https://api.quotum.org/v1/v1\n'], [path.join('.codex', 'config.toml'), 'base_url="https://api.quotum.org/v1/responses"'], ['.claude/settings.json', '{"env":{"ANTHROPIC_BASE_URL":"https://api.quotum.org/v1/v1"}}']]) write(home, file, content);
   const r = await invoke(['doctor'], { home, binaries: [], env: { OPENAI_BASE_URL: 'https://api.quotum.org/', OPENAI_API_BASE: 'https://api.quotum.org/v1/chat/completions', ANTHROPIC_API_KEY: 'fake' } });
   assert.equal(r.code, 1);
   assert.equal(r.stdout.split('fix · use https://api.quotum.org/v1').length - 1, 6);
   assert.match(r.stdout, /fix · ANTHROPIC_API_KEY overrides claude code's login/);
-  assert.match(r.stdout, /fix · claude code not found/);
-  assert.match(r.stdout, /fix · codex not found/);
+  assert.match(r.stdout, WINDOWS ? /fix · claude\.exe not found/ : /fix · claude code not found/);
+  assert.match(r.stdout, /fix · codex(\.exe)? not found/);
 });
 for (const [status, code, expected] of [[401, 'invalid-key', /copy the key again/], [429, 'free-daily-cap', /free tokens for today are used up · they renew at 00:00 utc/], [429, 'free-queue-full', /the free models are busy right now/], [429, 'free-busy', /free keys run one call at a time/], [429, 'officina-busy', /the free models are busy right now/], [403, 'free-join-discord', /join the quotum discord/], [503, 'free-guild-unavailable', /could not check discord membership/]]) {
   test(`doctor smoke diagnosis ${code}`, async () => {
@@ -213,7 +213,7 @@ for (const key of ['qf_short', 'qf_fake key with spaces', 'qf_fake_key_with_a_ne
 
 test('plain configure offers installed client commands after normal output', async () => {
   const home = tmpHome(), bin = tmpHome();
-  for (const name of ['claude', 'codex']) write(bin, name, '#!/bin/sh\n', 0o700);
+  for (const name of ['claude', 'codex']) write(bin, program(name), '#!/bin/sh\n', 0o700);
   const upstream = await server((req, res) => res.end('{}'));
   let stdout = '';
   try {

@@ -5,12 +5,12 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { run, MODEL } from '../lib/main.mjs';
-import { KEY, tmpHome, listFiles } from './helpers.mjs';
+import { KEY, tmpHome, listFiles, slashes, onlyOwner, HERMES } from './helpers.mjs';
 
 const old = '.local/share/opencode/auth.json';   // where llm-key up to 0.6.1 saved the key
 const files = {
   opencode: ['.config/opencode/opencode.json', '.local/share/opencode/quotum.key'],
-  hermes: ['.hermes/config.yaml', '.hermes/.env'],
+  hermes: [`${HERMES}/config.yaml`, `${HERMES}/.env`],
   aider: ['.aider.conf.yml'],
   continue: ['.continue/config.yaml'],
 };
@@ -65,7 +65,7 @@ for (const targets of [[], ['opencode'], ['hermes'], ['aider'], ['continue'], ['
     assert.equal(r.calls[0].headers.authorization, `Bearer ${KEY}`);
     assert.deepEqual(r.calls[0].body, { model: MODEL, messages: [{ role: 'user', content: 'reply with: ok' }], max_tokens: 16 });
     const chosen = targets.includes('all') ? Object.keys(files) : targets.length ? targets : ['opencode', 'hermes'];
-    assert.deepEqual(listFiles(r.home).map((f) => path.relative(r.home, f)), chosen.flatMap((t) => files[t]).sort());
+    assert.deepEqual(listFiles(r.home).map((f) => slashes(path.relative(r.home, f))).sort(), chosen.flatMap((t) => files[t]).sort());
     for (const tool of ['opencode', 'hermes']) if (!chosen.includes(tool)) assert.ok(!r.stdout.includes(`${tool} not found`) && !r.stdout.includes(`run: ${tool}`));
   });
 }
@@ -137,7 +137,7 @@ test('key set dry run preserves files and writes keep backups', async () => {
   assert.equal(r.code, 0, r.stderr);
   assert.equal(fs.readFileSync(file + '.bak', 'utf8'), original);
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).model, 'keep');
-  assert.equal(fs.statSync(path.join(home, files.opencode[1])).mode & 0o777, 0o600);
+  onlyOwner(path.join(home, files.opencode[1]));
 });
 
 test('help lists fourth additions and malformed command arguments are refused', async () => {

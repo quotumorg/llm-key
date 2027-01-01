@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cli, tmpHome } from './helpers.mjs';
+import { cli, tmpHome, WINDOWS } from './helpers.mjs';
 
 const commands = 'hermes plugins install quotumorg/rh-preflight --no-enable\nhermes plugins enable rh-preflight\nhermes plugins list\n';
 
-for (const mode of ['dry', 'missing', 'run', 'failure']) test(`preflight ${mode} uses only the specified commands`, async () => {
+for (const mode of ['dry', 'missing', 'run', 'failure']) test(`preflight ${mode} uses only the specified commands`, { skip: WINDOWS && /run|failure/.test(mode) && 'the stand-in is a shell script' }, async () => {
   const home = tmpHome();
   const binary = path.join(home, 'hermes');
   const log = path.join(home, 'calls');

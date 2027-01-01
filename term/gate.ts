@@ -70,6 +70,9 @@ export function commands(line, depth = 0) {
 }
 
 const bare = (word) => word.split('/').pop();
+// powershell: a backslash is a plain path sign there, and its commands go under the names the rules know
+const POWER = { 'remove-item': 'rm', ri: 'rm', rd: 'rm', rmdir: 'rm', del: 'rm', erase: 'rm', 'copy-item': 'cp', copy: 'cp', 'move-item': 'mv', move: 'mv', 'set-content': 'tee', 'add-content': 'tee', 'out-file': 'tee' };
+const typed = (tool, input) => tool === 'powershell' ? String(input.command || '').replaceAll('\\', '/').replace(/(^|[;|&({]\s*)([\w-]+)/g, (all, before, word) => before + (POWER[word.toLowerCase()] || word)) : String(input.command || '');
 // env A=1 timeout 5 nice cmd -> cmd
 function unwrap(words) {
   let w = [...words];
@@ -108,7 +111,7 @@ export function risk(tool, input = {}, { cwd = process.cwd(), home = os.homedir(
   if (tool !== 'bash' && tool !== 'powershell') {
     const file = input.path || input.file_path;
     if (!file) return null;
-    if (SECRET.test(full(file))) return say(tool === 'read' ? 'secret' : 'secret-write', tool === 'read' ? 'read a file that holds keys' : 'change a file that holds keys', file);
+    if (SECRET.test(full(file).replaceAll('\\', '/'))) return say(tool === 'read' ? 'secret' : 'secret-write', tool === 'read' ? 'read a file that holds keys' : 'change a file that holds keys', file);
     return ['write', 'edit'].includes(tool) && outside(file) ? say('outside', 'change a file outside this folder', file) : null;
   }
 
@@ -180,7 +183,7 @@ export function risk(tool, input = {}, { cwd = process.cwd(), home = os.homedir(
     const far = into.find((p) => p && !device(p) && !unsure(p) && outside(p));
     return far ? say('outside', 'change files outside this folder', far) : null;
   };
-  return look(String(input.command || ''), 0);
+  return look(typed(tool, input), 0);
 }
 
 const CLIENT = /^(curl|wget|https?|xh|aria2c|ssh|sftp|scp|rsync|mosh|nc|ncat|netcat|telnet|ftp|lftp|dig|host|nslookup|drill|ping6?|websocat|grpcurl)$/;
@@ -193,7 +196,7 @@ const DIALS = /socket|https?\b|fetch|urllib|urlopen|requests|connect|xmlhttp|axi
 export function reach(tool, input = {}) {
   if (/^(read|write|edit|grep|find|ls)$/.test(tool)) return null;
   if (!/^(bash|powershell)$/.test(tool)) return { to: [tool], sure: true };
-  const to = new Set(), line = String(input.command || '');
+  const to = new Set(), line = typed(tool, input);
   let out = false, sure = true;
   const lost = () => { out = true; sure = false; };
   const go = (place) => {
